@@ -638,6 +638,24 @@ class BoardTestCase(unittest.TestCase):
         self.assertEqual(view["id"], task_id)
         self.assertTrue(self.run_dir().exists())
 
+    def test_progress_segments_count_failed_and_skipped(self):
+        self.init()
+        self.cli("start", "s1", "--agent", "lead")
+        self.cli("done", "s1", "--agent", "lead")
+        self.cli("start", "s2", "--agent", "coder")
+        self.cli("fail", "s2", "--agent", "coder", "--reason", "boom")
+        self.cli("start", "s3", "--agent", "coder")
+        self.cli("done", "s3", "--agent", "coder")
+        self.cli("skip", "s4", "--agent", "lead", "--reason", "not needed")
+        progress = self.status()["progress"]
+        self.assertEqual(progress["done"], 2)
+        self.assertEqual(progress["failed"], 1)
+        self.assertEqual(progress["skipped"], 1)
+        self.assertEqual(progress["barTotal"], 4)
+        self.assertEqual(progress["terminal"], 4)
+        self.assertEqual(progress["pending"], 0)
+        self.assertEqual(progress["terminalPercent"], 100)
+
     def test_current_task_pointer(self):
         self.init()
         current = json.loads(self.cli("--json", "current").stdout)

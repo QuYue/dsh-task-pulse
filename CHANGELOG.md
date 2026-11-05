@@ -1,5 +1,14 @@
 # Changelog
 
+## v3.7.0 — 2026-11-05
+
+- 任务进度改为分段语义：
+  - 新增 done / failed / skipped / terminal / barTotal / pending / terminalPercent；
+  - 任务级进度条：绿=完成、红=失败、灰=跳过/剩余；
+  - 有失败时不显示单一百分比，改为「完成 x / 失败 y / 已结束 n」；
+  - 完成但有失败时第二行显示「已结束 · N 个步骤失败」；
+  - 看板任务进度条同步分段。
+
 ## v3.6.0 — 2026-11-05
 
 - 适配 DSH 0.2.2 Plugin Manager：

@@ -916,7 +916,12 @@ def build_run_view(run_dir: Path, now: datetime | None = None) -> dict | None:
     in_progress = sum(1 for view in step_views if view["status"] == "in_progress")
     failed = sum(1 for view in step_views if view["status"] == "failed")
     skipped = sum(1 for view in step_views if view["status"] == "skipped")
+    visible = [view for view in step_views if view["status"] != "superseded"]
+    bar_total = len(visible)
+    terminal = done + failed + skipped
+    pending = max(0, bar_total - terminal)
     percent = int(round(done / total * 100)) if total else 0
+    terminal_percent = int(round(terminal / bar_total * 100)) if bar_total else 0
 
     phases = []
     for phase in plan.get("phases") or []:
@@ -1025,6 +1030,8 @@ def build_run_view(run_dir: Path, now: datetime | None = None) -> dict | None:
         "progress": {
             "done": done, "total": total, "inProgress": in_progress,
             "failed": failed, "skipped": skipped, "percent": percent,
+            "barTotal": bar_total, "terminal": terminal, "pending": pending,
+            "terminalPercent": terminal_percent,
         },
         "agents": agents,
         "phases": phases,

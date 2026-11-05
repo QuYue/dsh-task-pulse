@@ -186,8 +186,13 @@
   .progress-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
   .progress-count { font-variant-numeric: tabular-nums; }
   .progress-pct { color: #cfd9e6; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .progress-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .07); overflow: hidden; }
-  .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width .4s ease; }
+  .progress-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .07); overflow: hidden; display: flex; }
+  .progress-fill { height: 100%; flex: none; background: var(--accent); transition: width .4s ease; }
+  .progress-fill-done { background: var(--green); }
+  .progress-fill-fail { background: var(--red); }
+  .progress-fill-skip { background: #6b7788; }
+  .progress-fail-count { color: var(--red); }
+  .progress-skip-count { color: var(--dim); }
   .progress-lg .progress-track { height: 9px; }
   .progress-lg .progress-meta { font-size: 11.5px; }
 
@@ -916,11 +921,16 @@
         total: total,
         percent: clamp(percent, 0, 100),
         inProgress: num(p.inProgress),
-        failed: num(p.failed)
+        failed: num(p.failed),
+        skipped: num(p.skipped),
+        barTotal: num(p.barTotal) != null ? num(p.barTotal) : total,
+        terminal: num(p.terminal),
+        pending: num(p.pending),
+        terminalPercent: num(p.terminalPercent)
       };
     }
     var steps = arr(run && run.steps);
-    if (!steps.length) return { done: 0, total: 0, percent: 0, inProgress: null, failed: null };
+    if (!steps.length) return { done: 0, total: 0, percent: 0, inProgress: null, failed: null, skipped: 0, barTotal: 0 };
     var counted = 0, don = 0;
     for (var i = 0; i < steps.length; i++) {
       var s = str(steps[i] && steps[i].status);
@@ -928,12 +938,19 @@
       counted++;
       if (s === 'done') don++;
     }
+    var failed = 0, skipped = 0;
+    for (var i = 0; i < steps.length; i++) {
+      var st = str(steps[i] && steps[i].status);
+      if (st === 'failed') failed++;
+      if (st === 'skipped') skipped++;
+    }
     return {
       done: don,
       total: counted,
       percent: counted ? Math.round(don / counted * 100) : 0,
       inProgress: null,
-      failed: null
+      failed: failed, skipped: skipped,
+      barTotal: steps.length, terminal: don + failed + skipped
     };
   }
   function countDone(steps) {
@@ -981,13 +998,34 @@
   /* ---------- common components ---------- */
   function progressBar(p, big) {
     var wrap = mk('div', 'progress' + (big ? ' progress-lg' : ''));
+    var total = num(p.barTotal);
+    if (total == null || total <= 0) total = num(p.total) || 0;
+    var done = num(p.done) || 0;
+    var failed = num(p.failed) || 0;
+    var skipped = num(p.skipped) || 0;
+    var base = total > 0 ? total : 1;
     var meta = mk('div', 'progress-meta');
-    meta.appendChild(span('progress-count', '完成 ' + p.done + ' / ' + p.total));
-    meta.appendChild(span('progress-pct', Math.round(p.percent) + '%'));
+    meta.appendChild(span('progress-count', '完成 ' + done + ' / ' + total));
+    if (failed) meta.appendChild(span('progress-fail-count', '失败 ' + failed));
+    if (skipped) meta.appendChild(span('progress-skip-count', '跳过 ' + skipped));
+    if (!failed && !skipped) meta.appendChild(span('progress-pct', Math.round(p.percent) + '%'));
     var track = mk('div', 'progress-track');
-    var fill = mk('div', 'progress-fill');
-    fill.style.width = clamp(p.percent, 0, 100) + '%';
-    track.appendChild(fill);
+    var doneWidth = Math.min(100, done / base * 100);
+    var failWidth = Math.min(100 - doneWidth, failed / base * 100);
+    var skipWidth = Math.min(100 - doneWidth - failWidth, skipped / base * 100);
+    var fillDone = mk('div', 'progress-fill progress-fill-done');
+    fillDone.style.width = doneWidth + '%';
+    track.appendChild(fillDone);
+    if (failed) {
+      var fillFail = mk('div', 'progress-fill progress-fill-fail');
+      fillFail.style.width = failWidth + '%';
+      track.appendChild(fillFail);
+    }
+    if (skipped) {
+      var fillSkip = mk('div', 'progress-fill progress-fill-skip');
+      fillSkip.style.width = skipWidth + '%';
+      track.appendChild(fillSkip);
+    }
     wrap.appendChild(meta);
     wrap.appendChild(track);
     return wrap;
