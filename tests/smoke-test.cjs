@@ -41,7 +41,7 @@ captured.exports.apply({
   sidebarRightTabs: { register() { return () => {} } },
   slots: {
     inject(name, register) {
-      assert(name === 'conversation.input.dock' || name === 'sidebar.right.tab.guide.entry', 'slot name')
+      assert(name === 'conversation.input.dock' || name === 'sidebar.right.tab.guide.actions', 'slot name')
       register()
     },
     register(spec, component) {
