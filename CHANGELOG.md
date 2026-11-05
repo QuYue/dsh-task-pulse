@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.8.0 — 2026-11-05
+
+- 右侧栏「开始」页新增「任务查看」入口：
+  - 注册 sidebarRight guide 入口；
+  - 点击优先在 DSH 内置浏览器打开 8770，失败时回退系统浏览器；
+- 插件注入 `sidebarRightTabs` / `sidebarRight`。
+
 ## v3.7.0 — 2026-11-05
 
 - 任务进度改为分段语义：

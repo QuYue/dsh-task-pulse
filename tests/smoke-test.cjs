@@ -37,9 +37,19 @@ assert(typeof captured.exports.apply === 'function', 'exports.apply is a functio
 assert(Array.isArray(captured.exports.inject), 'exports.inject is an array')
 
 captured.exports.apply({
+  effect(fn) { return fn() },
+  sidebarRightTabs: { register() { return () => {} } },
   slots: {
-    inject(name, register) { assert(name === 'conversation.input.dock', 'slot name'); register() },
-    register(spec, component) { captured.spec = spec; captured.component = component },
+    inject(name, register) {
+      assert(name === 'conversation.input.dock' || name === 'sidebar.right.tab.guide.entry', 'slot name')
+      register()
+    },
+    register(spec, component) {
+      if (spec.name === 'conversation.input.dock') {
+        captured.spec = spec
+        captured.component = component
+      }
+    },
   },
 })
 assert(captured.spec.name === 'conversation.input.dock', 'registers on composer input dock')
