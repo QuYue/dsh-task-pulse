@@ -9,13 +9,13 @@ cd dsh-task-pulse
 
 脚本在 Desktop profile 中：
 
-1. 建 symlink：`node_modules/@quyue/dsh-task-pulse` → 本仓库；
+1. 建 symlink：`node_modules/@quyue1541/dsh-task-pulse` → 本仓库；
 2. 在 `cordis.patch.yml` 追加：
 
 ```yaml
 - insert:
     - id: task-pulse
-      name: "@quyue/dsh-task-pulse"
+      name: "@quyue1541/dsh-task-pulse"
 ```
 
 3. 重启 DSH Desktop。
@@ -29,6 +29,6 @@ cd dsh-task-pulse
 ## 卸载
 
 ```bash
-rm ~/.dsh/profiles/desktop/node_modules/@quyue/dsh-task-pulse
+rm ~/.dsh/profiles/desktop/node_modules/@quyue1541/dsh-task-pulse
 # 从 cordis.patch.yml 删除 task-pulse 的 insert 条目
 ```

@@ -73,13 +73,13 @@ Session（DSH 会话 / 工作区）
 本包是一个 DSH **bundle**，通过 Plugin Manager 安装，不再手动改 `cordis.patch.yml`。
 
 1. 打开 **Settings → Plugins → Add plugin**；
-2. 输入本仓库的绝对路径，例如：
+2. 输入 npm 包名 `@quyue1541/dsh-task-pulse`，或本仓库的绝对路径，例如：
 
 ```text
 /Users/quyue/My_Data/My_Projects/DeepSeek_Harness/dsh-task-pulse
 ```
 
-3. 安装后确认插件列表出现 `@quyue/dsh-task-pulse`；
+3. 安装后确认插件列表出现 `@quyue1541/dsh-task-pulse`；
 4. 重启 DSH Desktop（client bundle 需要重启加载）。
 
 也可以执行：
@@ -159,13 +159,12 @@ node tests/smoke-test.cjs
 npm pack --dry-run
 ```
 
-包名：`@quyue/dsh-task-pulse`；技能名：`task-pulse`；命令：`/tp`。  
-当前暂不发布 npm，但 `package.json` 已按 npm 规范准备（`files`、`exports`、`peerDependencies`、
-`publishConfig`、LICENSE）。
+包名：`@quyue1541/dsh-task-pulse`；技能名：`task-pulse`；命令：`/tp`。  
+已发布到 npm：`@quyue1541/dsh-task-pulse`。
 
 ## 从 live-progress 迁移
 
-- 包名：`dsh-live-progress-card` → `@quyue/dsh-task-pulse`；
+- 包名：`dsh-live-progress-card` → `@quyue1541/dsh-task-pulse`；
 - skill：`/live-progress` → `/task-pulse`；
 - 命令：`/lp` 不再使用，改用 `/tp`；
 - 单包结构：`skill/` + `plugin/` → `assets/task-pulse/` + `lib/` + 根 `package.json`；

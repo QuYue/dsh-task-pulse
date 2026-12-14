@@ -1,6 +1,6 @@
 # TaskPulse 卡片（v3）
 
-DSH 输入框上方的任务进度卡片，属于 `@quyue/dsh-task-pulse` 单包的一部分。
+DSH 输入框上方的任务进度卡片，属于 `@quyue1541/dsh-task-pulse` 单包的一部分。
 
 - 客户端 bundle：`lib/client.js`
 - 注册 slot：`conversation.input.dock`，`id: task-pulse-card`，`order: 1`

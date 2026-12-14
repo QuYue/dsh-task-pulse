@@ -15,9 +15,9 @@ curl -s http://127.0.0.1:8770/api/health
 1. hub 是否在跑（上面）；
 2. 当前请求之后是否创建了任务：旧任务在下一次提问后隐藏是设计行为；
 3. 改过 `lib/client.js` 是否重启 DSH Desktop；
-4. profile 中是否有 `@quyue/dsh-task-pulse`：
+4. profile 中是否有 `@quyue1541/dsh-task-pulse`：
    ```bash
-   ls -l ~/.dsh/profiles/desktop/node_modules/@quyue/dsh-task-pulse
+   ls -l ~/.dsh/profiles/desktop/node_modules/@quyue1541/dsh-task-pulse
    grep -n -A 3 'task-pulse' ~/.dsh/profiles/desktop/cordis.patch.yml
    ```
 5. DSH 页面需要认证，curl `/plugins/...` 401/404 不代表插件没加载。

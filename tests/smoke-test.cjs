@@ -32,7 +32,7 @@ function assert(condition, message) {
   console.log('ok -', message)
 }
 
-assert(captured.id === '@quyue/dsh-task-pulse', 'bundle id')
+assert(captured.id === '@quyue1541/dsh-task-pulse', 'bundle id')
 assert(typeof captured.exports.apply === 'function', 'exports.apply is a function')
 assert(Array.isArray(captured.exports.inject), 'exports.inject is an array')
 
