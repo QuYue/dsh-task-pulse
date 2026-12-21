@@ -33,6 +33,11 @@ function assert(condition, message) {
 }
 
 assert(captured.id === '@quyue1541/dsh-task-pulse', 'bundle id')
+assert(clientRequiresPrimitivesClient(fs.readFileSync(path.join(__dirname, '..', 'lib', 'client.js'), 'utf8')), 'uses DSH 0.3 client primitives entry')
+
+function clientRequiresPrimitivesClient(source) {
+  return source.includes('require("@deepseek-ai/dsh-client-ui-primitives/client")')
+}
 assert(typeof captured.exports.apply === 'function', 'exports.apply is a function')
 assert(Array.isArray(captured.exports.inject), 'exports.inject is an array')
 

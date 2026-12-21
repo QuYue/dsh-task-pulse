@@ -1,136 +1,139 @@
 # TaskPulse
 
-**DSH 的实时任务进度：一个共享看板，加一张输入框上方的原生卡片，再加一个 `/tp` 原生命令。**
+**给 DSH 的任务装上实时进度：输入框上方的原生卡片、一个共享看板，以及 `/tp` 命令。**
 
-TaskPulse 把“任务在做什么、做到哪、谁在做”变成 DSH 里随时可见的状态：
+TaskPulse 让“任务做到哪一步、谁在做、下一步是什么”始终可见，而不是藏在日志里。
 
-```
+![DSH 输入框上方的 TaskPulse 卡片](https://raw.githubusercontent.com/QuYue/dsh-task-pulse/main/docs/screenshots/dsh-card.png)
+
+- 适用于 DSH **0.2.2+**，已验证 **DSH 0.2.2** 与 **DSH 0.3.0-rc.4**；
+- npm：**`@quyue1541/dsh-task-pulse`**；
+- 技能：`/task-pulse`；
+- 命令：`/tp`；
+- 数据只保存在本机，看板默认只监听 `127.0.0.1:8770`。
+
+## 它解决什么问题
+
+长任务、多步骤任务和多 agent 任务，通常只能靠翻聊天记录来确认进度。TaskPulse 用一份版本化计划 + 只追加事件，自动推导出当前状态：
+
+```text
 Session（DSH 会话 / 工作区）
 └── Project（一个 session 下可以有多个逻辑项目）
     └── Task（一次请求）
         └── Step（可并行、带进度、可依赖）
 ```
 
-文件是唯一事实源：主 agent 维护版本化计划，所有 agent 追加事件；本地 hub（8770）把它们渲染成
-实时网页，插件把当前任务显示在 composer 上方。
+- **计划**（`plan.json`）：要做什么、谁负责、依赖关系；
+- **事件**（`events/<agent>.jsonl`）：每个 agent 只追加自己做了什么；
+- **看板**（`state.json` / `BOARD.md`）：从计划与事件推导，只读；
+- **DSH 卡片**：把当前 session 的最新任务直接放在 composer 上方。
 
-## 两个视图 + 一个原生命令
+## 界面
 
-| | 网页看板（8770） | DSH 卡片 |
-|---|---|---|
-| 范围 | 所有逻辑 project、所有任务 | 当前 project 的最新任务 |
-| 内容 | 会话 → 任务列表 → 任务进度表、事件流、计划变更 | 只放任务进度表 |
-| 交互 | 删除任务/项目、步骤↔事件互跳、进度位置切换 | 折叠/展开、`注`、打开网页 |
+### DSH 原生卡片
 
-原生 `/tp` 命令直接在 Host 侧执行，不经过模型：
+卡片位于 `conversation.input.dock`，在输入框上方显示当前 session 的最新任务。折叠时显示任务状态、进度条和进行中的步骤；点击标题展开完整步骤表（状态、步骤、执行者、开始/结束时间、耗时）。
 
-```text
-/tp server start
-/tp server stop
-/tp server status
-/tp project new [名称]
-/tp project use <名称>
-/tp project rename "新名称"
-/tp project list
-/tp task new ["标题"] [内容...]
-/tp task update ["标题"] [内容...]
-/tp task auto ["标题"] [内容...]
-/tp task list
-/tp task rename "新名称"
-/tp help
-```
+- 只显示当前 session 的最近任务，不会混入其他会话；
+- 与 DSH 原生 Todo 共用插槽（Todo order 0，TaskPulse order 1）；
+- 任务完成后仍会保留在历史记录中；
+- 右侧栏「开始」页的 **更多工具 → 任务查看** 可在 DSH 内置浏览器打开 8770 看板。
 
-## 特性
+### 实时网页看板
 
-### 网页看板
+浏览器打开 `http://127.0.0.1:8770/`，可以查看所有项目、任务与执行者。
 
-- 会话列表 → 任务列表 → 任务进度表；
-- 状态 / 步骤 / 执行者 / 开始时间 / 结束时间 / 耗时 / 依赖阻塞 / 证据；
-- 并行步骤、步骤级进度条、北京时间、`注` 备注、可选证据；
-- 步骤 ↔ 事件流双向跳转；
-- 所有 agent 的泳道；
-- 项目/任务重命名（只改显示名，id 不变）；
-- 任务/项目删除（项目可选删除磁盘数据）；
-- 完成 / 失败 / 阻塞 / 计划升版 / 停滞通知；
-- SSE 实时刷新。
+![TaskPulse 看板总览](https://raw.githubusercontent.com/QuYue/dsh-task-pulse/main/docs/screenshots/board-overview.png)
 
-### DSH 卡片
+单个任务页面包含：
 
-- 位置：`conversation.input.dock`，composer 输入框上方；
-- 只显示当前 session 的最近任务；
-- 折叠态：任务名、状态、任务级进度条/百分比/完成数；
-- 并行进行中的步骤各占一行：状态胶囊 + 绿色步骤条 + 步骤名；
-- 展开态：`状态 | 步骤（#N + 内嵌进度条 + 标题） | 执行者 | 开始/结束 | 耗时`；
-- 不显示 S/M/L、不显示证据列；`注` 展开备注；>10 步滚动；
-- 与原生 Todo 同插槽共存（Todo order 0，卡片 order 1）；
-- 与 TaskPulse 共享 hub 自动发现（优先 8770，兜底 8770–8789）；
-- DSH 右侧栏「开始」页的「更多工具」菜单新增「任务查看」，点击在 DSH 浏览器中打开 8770。
+- Agent 泳道：每个 agent 的状态、当前步骤、最后心跳；
+- 任务进度表：状态、步骤、执行者、时间、耗时、依赖阻塞、证据；
+- 事件流：所有 agent 的追加事件，支持与步骤互相跳转；
+- 计划变更历史：每次 `revise` 的版本、原因与增删改步骤；
+- SSE 实时刷新，无需手动刷新页面。
+
+![TaskPulse 任务详情看板](https://raw.githubusercontent.com/QuYue/dsh-task-pulse/main/docs/screenshots/board-run.png)
 
 ## 安装
 
-### DSH 0.2.2+（推荐）
+### DSH 插件市场 / Plugin Manager（推荐）
 
-本包是一个 DSH **bundle**，通过 Plugin Manager 安装，不再手动改 `cordis.patch.yml`。
+1. 打开 **Settings → Plugins**，在插件市场搜索 **TaskPulse**，或打开 **Add plugin**；
+2. 输入包名：
 
-1. 打开 **Settings → Plugins → Add plugin**；
-2. 输入 npm 包名 `@quyue1541/dsh-task-pulse`，或本仓库的绝对路径，例如：
+   ```text
+   @quyue1541/dsh-task-pulse
+   ```
 
-```text
-/Users/quyue/My_Data/My_Projects/DeepSeek_Harness/dsh-task-pulse
-```
+3. 安装后重启 DSH Desktop（client bundle 需要重新加载）。
 
-3. 安装后确认插件列表出现 `@quyue1541/dsh-task-pulse`；
-4. 重启 DSH Desktop（client bundle 需要重启加载）。
-
-也可以执行：
+也可以直接使用 npm 包名查看最新版本：
 
 ```bash
-./install.sh
+npm view @quyue1541/dsh-task-pulse version
 ```
 
-脚本只打印当前 checkout 的安装路径，不会修改 profile。
+### 本地开发安装
 
-### 旧版 DSH（0.2.1）
+```bash
+git clone https://github.com/QuYue/dsh-task-pulse.git
+cd dsh-task-pulse
+```
 
-旧版使用 local symlink + `cordis.patch.yml` 的 `insert` 条目；0.2.2 起请用上面的
-Plugin Manager 方式。卸载同样在 **Settings → Plugins** 中操作。
+然后在 **Settings → Plugins → Add plugin** 输入本仓库的绝对路径，重启 DSH Desktop。  
+在 `package.json` 中使用 `link:` 依赖时，修改插件代码后需要重启 DSH 才能加载新的 client bundle。
 
-安装后不再需要 `~/.dsh/skills/live-progress` symlink——skill 由插件通过官方 provider 注册。
+### 运行要求
+
+- DSH **0.2.2+**；当前版本验证到 **DSH 0.3.0-rc.4**；
+- 看板脚本使用 Python 3 标准库（`python3`，也可以用环境变量 `PYTHON` 指定）；
+- 看板只绑定本机回环地址，不需要公网访问。
 
 ## 使用
 
-### 用户
+### 给用户
 
 ```text
-/task-pulse                     # skill 入口：ensure 8770，模型判断 new/update
-/tp server status               # 原生命令：查看服务与当前任务
-/tp project new "LOT v7"         # 新建逻辑项目并切换过去
-/tp project use "LOT v7"         # 切换当前项目
-/tp project list                 # 项目列表
-/tp task new "LOT v7 统计" 统计 2024 年各层数量  # 在 current project 新建任务并唤醒模型
-/tp task update 补充要求          # 继续当前任务，不新建
-/tp task auto 任务内容             # 有 running 当前任务则继续，否则新建；标题取内容首行
+/task-pulse                       # skill 入口，由模型判断新建或继续任务
+/tp server status                 # 查看 hub 与当前任务
+/tp task new "实现 CSV 导出" 给 wordcount 增加 --csv 参数
+/tp task update 补充测试要求
+/tp task auto 说明当前请求          # 有进行中的任务则继续，否则新建
+/tp task list
+/tp task rename "新名称"
+/tp project new "LOT v7"
+/tp project use "LOT v7"
+/tp project list
+/tp help
 ```
 
-### Agent / 脚本
+`/tp` 是 Host 侧原生命令，不经过模型；`/task-pulse` 是给模型使用的 skill 入口。
 
-skill 正文末尾会注入 `BOARD` 与 `ASSETS` 的绝对路径；也可以直接：
+### 给 Agent / 脚本
+
+skill 正文会注入 `BOARD` 与 `ASSETS` 的绝对路径。直接使用时：
 
 ```bash
 BOARD="python3 /path/to/dsh-task-pulse/assets/task-pulse/scripts/board.py"
 
 $BOARD ensure
-$BOARD auto --title "内容首行"
+$BOARD auto --title "实现 CSV 导出"
 $BOARD status
 $BOARD start s1 --agent lead
-$BOARD report s1 --percent 60 --agent lead
-$BOARD done s1 --agent lead --evidence out.log
+$BOARD report s1 --percent 60 --agent lead --current "补 CSV 测试"
+$BOARD done s1 --agent lead --evidence tests/test_csv.py --note "测试通过"
 $BOARD exec s2 --agent bg-1 --heartbeat 30 -- pytest -q
 $BOARD revise --plan-file plan.v2.json --reason "需求变更"
 $BOARD close --by lead
 ```
 
-## 数据布局
+- 长任务/后台任务用 `exec` 自动写 start、心跳和最终状态；
+- 每一步同一时间只有一个 owner；无依赖的步骤可以并行；
+- 失败、阻塞、跳过分别用 `fail` / `block` / `skip`，不会伪装成完成；
+- 计划结构变更只能通过 `revise`，不要手改 `plan.json`。
+
+## 数据与安全
 
 ```text
 <root>/sessions/<sessionId>/
@@ -146,12 +149,21 @@ $BOARD close --by lead
 ```
 
 默认 root：`<cwd>/.dsh/progress`。  
-共享 hub：`http://127.0.0.1:8770/`；多个项目通过 `POST /api/project/register` 注册到同一个 hub。
+共享 hub：`http://127.0.0.1:8770/`。
 
-旧 live-progress 数据目录结构兼容：首次使用 project 层时，旧的 `sessions/<sid>/tasks/` 会自动迁移到
-`projects/default/tasks/`。root 固定在工作区 `.dsh/progress`，不再放在 repo 目录里。
+- 看板默认只绑定 `127.0.0.1`，不要随意加 `--allow-remote`；
+- 看板没有身份认证，数据可能包含任务描述与证据路径，不要暴露到公网；
+- 多个逻辑项目可注册到同一个 hub；
+- 旧 `live-progress` 数据会迁移到 `projects/default/tasks/`，`sessions/<sid>/tasks/` 结构保持兼容。
 
-## 开发与 npm 规范
+## 兼容性与更新
+
+- **DSH 0.3.0-rc.4**：客户端菜单组件优先使用 `@deepseek-ai/dsh-client-ui-primitives/client`（同时兼容旧的包根入口）；
+- `engines.dsh` 当前范围：`>=0.2.2-rc.1 <0.4.0`；
+- TaskPulse 只通过 DSH 的插件接口注册 skill、命令和 client 卡片，**不修改 DSH 本体代码**；
+- 升级 DSH 主要版本后，先在 **Settings → Plugins** 确认插件启用且无 `incompatible-version` 提示。
+
+## 开发与测试
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -159,27 +171,16 @@ node tests/smoke-test.cjs
 npm pack --dry-run
 ```
 
-包名：`@quyue1541/dsh-task-pulse`；技能名：`task-pulse`；命令：`/tp`。  
-已发布到 npm：`@quyue1541/dsh-task-pulse`。
+项目结构：
 
-## 从 live-progress 迁移
-
-- 包名：`dsh-live-progress-card` → `@quyue1541/dsh-task-pulse`；
-- skill：`/live-progress` → `/task-pulse`；
-- 命令：`/lp` 不再使用，改用 `/tp`；
-- 单包结构：`skill/` + `plugin/` → `assets/task-pulse/` + `lib/` + 根 `package.json`；
-- 数据 schema 和 8770 看板 URL 不变；
-- 旧 profile symlink / patch 条目需要移除，重新运行 `./install.sh`。
-
-## Project 层
-
-- 一个 DSH session 可以包含多个逻辑 project；
-- `/tp project new|use|rename|list` 管理 current project；
-- `/tp task *` 全部作用于 current project；
-- 旧任务自动进入 `default` project；
-- 看板任务列表会显示所属 project 名称；
-- project/task 的网页重命名 UI 还在后续版本。
+```text
+lib/index.js        Host 插件：skill provider + /tp 命令
+lib/client.js       Client 卡片与更多工具菜单
+assets/task-pulse/  skill 正文、board.py、board.html 模板
+docs/               设计与验证记录
+tests/              40 个 board 测试 + client smoke test
+```
 
 ## License
 
-MIT
+[MIT](LICENSE)

@@ -1,10 +1,16 @@
 # Changelog
 
+## v4.1.0 — 2026-12-21
+
+- 适配 DSH 0.3.0-rc.4：声明支持 0.3.x 的 `engines.dsh` 范围；
+- client 优先从 `@deepseek-ai/dsh-client-ui-primitives/client` 加载原生菜单组件；
+- 重写 README，加入 DSH 卡片与 8770 看板截图。
+
 ## v4.0.0 — 2026-12-14
 
 - npm 包名迁移为 `@quyue1541/dsh-task-pulse`；
 - 首次公开发布到 npm；
-- 功能不変。
+- 功能不变。
 
 ## v3.9.1 — 2026-11-05
 
