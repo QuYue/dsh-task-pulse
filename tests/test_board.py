@@ -678,7 +678,7 @@ class BoardTestCase(unittest.TestCase):
 
     def test_settings_defaults_and_cli_updates(self):
         default = json.loads(self.cli("--json", "settings").stdout)
-        self.assertEqual(default, {"schemaVersion": 1, "language": "zh-CN", "timezone": "Asia/Shanghai"})
+        self.assertEqual(default, {"schemaVersion": 1, "language": "zh-CN", "timezone": "system"})
         updated = json.loads(self.cli("--json", "settings", "--language", "en", "--timezone", "UTC").stdout)
         self.assertEqual(updated["language"], "en")
         self.assertEqual(updated["timezone"], "UTC")

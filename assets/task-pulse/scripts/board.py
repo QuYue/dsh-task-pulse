@@ -176,7 +176,7 @@ def file_lock(lock_path: Path, timeout: float = 8.0):
 
 # --------------------------------------------------------------------- locations
 
-DEFAULT_SETTINGS = {"schemaVersion": 1, "language": "zh-CN", "timezone": "Asia/Shanghai"}
+DEFAULT_SETTINGS = {"schemaVersion": 1, "language": "zh-CN", "timezone": "system"}
 SUPPORTED_LANGUAGES = ("zh-CN", "en")
 LANGUAGE_ALIASES = {
     "zh": "zh-CN", "zh-cn": "zh-CN", "cn": "zh-CN",

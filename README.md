@@ -62,8 +62,8 @@ TaskPulse 的界面支持 **简体中文 / English** 和可配置的 **IANA 时�
 看板右上角的 **Settings / 设置** 可以直接切换：
 
 - 语言：`zh-CN` / `en`；
-- 时区：任意 IANA 时区，例如 `Asia/Shanghai`、`America/New_York`，或 `system` 跟随系统；
-- 默认值保持原有行为：`zh-CN` + `Asia/Shanghai`。
+- 时区：第一项和默认值是 **跟随系统（system）**；也可选择常见时区或任意 IANA 时区；
+- 默认语言：`zh-CN`；默认时区：`system`。
 
 ![English interface with Asia/Tokyo timezone](https://raw.githubusercontent.com/QuYue/dsh-task-pulse/main/docs/screenshots/dsh-card-en.png)
 

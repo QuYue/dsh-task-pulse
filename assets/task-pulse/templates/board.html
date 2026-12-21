@@ -804,7 +804,10 @@
   "时区（IANA）": "Timezone (IANA)",
   "输入 IANA 时区名，或 system 跟随系统": "Enter an IANA timezone name, or system to follow the system",
   "保存失败：": "Save failed: ",
-  "设置已保存": "Settings saved"
+  "设置已保存": "Settings saved",
+  "本地时间": "Local time",
+  "全部时区": "All time zones",
+  "第一项跟随系统；可选择常见时区或 IANA 时区": "The first option follows your system; choose a common or IANA timezone."
   };
   function t(value) {
     if (UI_LANG !== 'en') return value;
@@ -819,14 +822,14 @@
     return (state && state.snapshot && state.snapshot.settings) || {};
   }
   function currentTimeZone() {
-    var zone = currentSettings().timezone || 'Asia/Shanghai';
+    var zone = currentSettings().timezone || 'system';
     return zone === 'system' ? 'system' : zone;
   }
   function timeZoneOption() {
     return currentTimeZone() === 'system' ? undefined : currentTimeZone();
   }
   function timezoneLabel() {
-    return currentTimeZone() === 'system' ? t('跟随系统') : currentTimeZone();
+    return currentTimeZone() === 'system' ? t('本地时间') : currentTimeZone();
   }
   function applyUiSettings(settings) {
     var lang = settings && settings.language === 'en' ? 'en' : 'zh-CN';
@@ -1546,17 +1549,25 @@
     langRow.appendChild(langSelect); body.appendChild(langRow);
     var tzRow = mk('div', 'settings-field');
     tzRow.appendChild(mk('label', 'settings-label', t('时区（IANA）')));
-    var tzInput = mk('input', 'modal-input');
-    tzInput.type = 'text'; tzInput.value = current.timezone || 'Asia/Shanghai';
-    tzInput.setAttribute('list', 'tp-timezones');
-    tzInput.placeholder = 'Asia/Shanghai';
-    var zones = ['system', 'UTC', 'Asia/Shanghai', 'Asia/Tokyo', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles'];
-    try { if (typeof Intl.supportedValuesOf === 'function') zones = zones.concat(Intl.supportedValuesOf('timeZone')); } catch (e) { /* ignore */ }
-    var datalist = mk('datalist'); datalist.id = 'tp-timezones';
-    var seen = {};
-    zones.forEach(function (zone) { if (seen[zone]) return; seen[zone] = true; var opt = mk('option'); opt.value = zone; datalist.appendChild(opt); });
-    tzRow.appendChild(tzInput); tzRow.appendChild(datalist); body.appendChild(tzRow);
-    body.appendChild(mk('div', 'settings-label', t('输入 IANA 时区名，或 system 跟随系统')));
+    var tzSelect = mk('select', 'modal-input');
+    var commonZones = ['Asia/Shanghai', 'Asia/Hong_Kong', 'Asia/Taipei', 'Asia/Tokyo', 'Asia/Seoul', 'Asia/Singapore', 'Asia/Bangkok', 'Asia/Kolkata', 'Asia/Dubai', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Madrid', 'Europe/Rome', 'Europe/Moscow', 'Europe/Istanbul', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Phoenix', 'America/Toronto', 'America/Vancouver', 'America/Sao_Paulo', 'America/Mexico_City', 'Australia/Sydney', 'Australia/Melbourne', 'Australia/Perth', 'Pacific/Auckland', 'Pacific/Honolulu', 'Africa/Cairo', 'Africa/Johannesburg', 'UTC'];
+    var currentZone = current.timezone || 'system';
+    var seenZones = {};
+    function addZone(select, zone, text) { if (seenZones[zone]) return; seenZones[zone] = true; var opt = mk('option', null, text || zone); opt.value = zone; select.appendChild(opt); }
+    addZone(tzSelect, 'system', t('跟随系统'));
+    if (currentZone !== 'system' && commonZones.indexOf(currentZone) < 0) addZone(tzSelect, currentZone);
+    commonZones.forEach(function (zone) { addZone(tzSelect, zone); });
+    try {
+      if (typeof Intl.supportedValuesOf === 'function') {
+        var allGroup = mk('optgroup'); allGroup.label = t('全部时区');
+        Intl.supportedValuesOf('timeZone').forEach(function (zone) { if (!seenZones[zone]) { seenZones[zone] = true; var zopt = mk('option', null, zone); zopt.value = zone; allGroup.appendChild(zopt); } });
+        tzSelect.appendChild(allGroup);
+      }
+    } catch (e) { /* ignore */ }
+    tzSelect.value = currentZone;
+    if (tzSelect.value !== currentZone) { addZone(tzSelect, currentZone); tzSelect.value = currentZone; }
+    tzRow.appendChild(tzSelect); body.appendChild(tzRow);
+    body.appendChild(mk('div', 'settings-label', t('第一项跟随系统；可选择常见时区或 IANA 时区')));
     modal.appendChild(body);
     var error = mk('div', 'settings-error'); modal.appendChild(error);
     var actions = mk('div', 'modal-actions');
@@ -1568,7 +1579,7 @@
     save.addEventListener('click', function () {
       error.textContent = '';
       save.disabled = true;
-      apiPost('/api/settings', { language: langSelect.value, timezone: tzInput.value.trim() || 'system' }).then(function (data) {
+      apiPost('/api/settings', { language: langSelect.value, timezone: tzSelect.value || 'system' }).then(function (data) {
         var settings = data.settings || {};
         if (state.snapshot) state.snapshot.settings = settings;
         applySnapshotSettings(settings);
