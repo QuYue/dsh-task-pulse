@@ -468,6 +468,9 @@
     transition: opacity .18s ease, transform .18s ease;
   }
   .toast.show { opacity: 1; transform: none; }
+  .settings-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .settings-label { font-size: 11px; color: var(--muted); }
+  .settings-error { color: var(--red); font-size: 12px; margin: 4px 0 8px; min-height: 16px; }
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 1000; background: rgba(4, 8, 14, .62);
     display: flex; align-items: center; justify-content: center; padding: 20px;
@@ -595,30 +598,278 @@
   function emptyBox(message) { return mk('div', 'empty', message); }
   function sep() { return mk('span', 'dot-sep', '·'); }
 
-  /* ---------- time formatting ---------- */
-  function fmtClock(ts) {
-    var d = new Date(ts);
-    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  /* ---------- language / settings helpers ---------- */
+  var UI_LANG = 'zh-CN';
+  var EN = {
+    "跟随系统": "System",
+    "s 前": "s ago",
+    "m 前": "m ago",
+    "d 前": "d ago",
+    "未知": "Unknown",
+    "状态：": "Status: ",
+    "计划 v": "Plan v",
+    "本地": "Local",
+    "远程": "Remote",
+    "项目类型：": "Project type: ",
+    "主控": "Lead",
+    "后台": "Background",
+    "主控 Agent": "Lead agent",
+    "后台任务 Agent": "Background job agent",
+    "完成 ": "Done ",
+    "失败 ": "Failed ",
+    "跳过 ": "Skipped ",
+    "依赖步骤：": "Depends on: ",
+    "依赖步骤 ": "Depends on ",
+    "角色：": "Role: ",
+    "未命名阶段": "Untitled phase",
+    "内部 id: ": "Internal id: ",
+    "未命名步骤": "Untitled step",
+    "验收：": "Acceptance: ",
+    "备注：": "Note: ",
+    "注": "Note",
+    "任务进度看板": "Task progress board",
+    "正在连接进度服务…": "Connecting to progress service…",
+    "无法连接到进度服务": "Cannot connect to progress service",
+    "请确认 board.py serve 正在运行。页面会自动重试，也可以手动重试。": "Make sure board.py serve is running. The page will retry automatically, or you can retry now.",
+    "立即重试": "Retry now",
+    "仍然无法连接到进度服务": "Still cannot connect to progress service",
+    "返回总览": "Back to overview",
+    "页面不存在": "Page not found",
+    "无法识别的路径「": "Unrecognized path \"",
+    "」。请返回总览重新进入。": "\". Return to the overview and try again.",
+    "← 返回总览": "← Back to overview",
+    "状态": "Status",
+    "任务": "Task",
+    "进度": "Progress",
+    "当前": "Current",
+    "计划": "Plan",
+    "最后更新": "Last updated",
+    "操作": "Actions",
+    "项目": "Project",
+    "全部任务": "All tasks",
+    " 个任务 · ": " tasks · ",
+    " 个进行中 · 点击行查看步骤": " in progress · click a row to view steps",
+    "找不到项目": "Project not found",
+    "项目「": "Project \"",
+    "」不存在，或已被从注册表中移除。": "\" does not exist or was removed from the registry.",
+    "未命名项目": "Untitled project",
+    "逻辑项目 · 当前": "Logical project · current",
+    "逻辑项目": "Logical project",
+    "重命名": "Rename",
+    "重命名项目": "Rename project",
+    "删除": "Delete",
+    "删除项目": "Delete project",
+    "删除会话项目": "Delete session project",
+    "数据源 ": "Data source ",
+    " 个任务": " tasks",
+    "进行中 ": "In progress ",
+    "最后活动 ": "Last active ",
+    "任务列表": "Task list",
+    " 个任务 · 点击行查看步骤": " tasks · click a row to view steps",
+    "该项目还没有任务记录。": "This project has no tasks yet.",
+    "未命名运行": "Untitled run",
+    "处理中": "Active",
+    "已结束": "Ended",
+    "重命名任务": "Rename task",
+    "删除任务": "Delete task",
+    "还没有项目。用 board.py init 注册项目后，项目卡片会自动出现在这里。": "No projects yet. Register a project with board.py init and its card will appear here automatically.",
+    "一个 session 下的逻辑项目": "Logical projects within a session",
+    "还没有可展示的项目。": "No projects to display yet.",
+    "任务进度总览": "Task progress overview",
+    "共 ": "Total ",
+    " 个会话": " sessions",
+    " 个进行中": " in progress",
+    "更新于 ": "Updated ",
+    "暂无任务": "No tasks yet",
+    "0 个任务": "0 tasks",
+    "查看 →": "View →",
+    "暂无运行记录": "No runs yet",
+    "暂无进度数据": "No progress data yet",
+    "活跃 Agent": "Active agents",
+    "还有 ": "and ",
+    " 个活跃 Agent": " more active agents",
+    "暂无活跃 Agent": "No active agents",
+    "暂无 Agent": "No agents",
+    " · 空": " · none",
+    "该项目": "This project",
+    "找不到运行记录": "Run not found",
+    "」中不存在运行「": "\" has no run \"",
+    "」还没有任何运行记录。": "\" has no runs yet.",
+    "查看项目最新运行": "View latest project run",
+    "项目最后活动 ": "Project last active ",
+    "开始于 ": "Started ",
+    "最后更新 ": "Last updated ",
+    "页面收到快照距今的时间": "Time since this page received the snapshot",
+    "生成于 ": "Generated ",
+    "Agent 泳道": "Agent lanes",
+    " 个 Agent": " agents",
+    "暂无 Agent 数据": "No agent data",
+    "角色": "Role",
+    "当前步骤": "Current step",
+    "已用时": "Elapsed",
+    "最后心跳": "Last heartbeat",
+    "提示": "Hint",
+    "疑似卡住": "Possibly stuck",
+    "心跳超时": "Heartbeat timed out",
+    "心跳延迟": "Heartbeat delayed",
+    "阻塞中": "Blocked",
+    "任务进度表": "Task progress",
+    " 个步骤 · ": " steps · ",
+    "进度位置：": "Progress bar position: ",
+    "点击切换进度条位置（右/左/上/下）": "Click to cycle progress bar position (right/left/above/below)",
+    "暂无步骤数据": "No step data",
+    "步骤": "Step",
+    "执行者": "Owner",
+    "开始时间": "Start time",
+    "结束时间": "End time",
+    "耗时": "Elapsed",
+    "依赖阻塞": "Blocked by",
+    "证据": "Evidence",
+    "事件流": "Events",
+    "最近 ": "Recent ",
+    " 条": " entries",
+    "暂无事件": "No events",
+    "事件类型：": "Event type: ",
+    "跳转到步骤 ": "Jump to step ",
+    "（内部 id: ": " (internal id: ",
+    "计划变更": "Plan changes",
+    "当前 v": "Current v",
+    "暂无计划变更": "No plan changes",
+    "TaskPulse · 任务进度看板": "TaskPulse · Task progress",
+    "总览 · TaskPulse": "Overview · TaskPulse",
+    "运行详情": "Run details",
+    "未找到 · TaskPulse": "Not found · TaskPulse",
+    " · 任务列表 · TaskPulse": " · Task list · TaskPulse",
+    "页面不存在 · TaskPulse": "Page not found · TaskPulse",
+    "取消": "Cancel",
+    "保存": "Save",
+    "项目名": "Project name",
+    "已重命名项目：": "Renamed project: ",
+    "重命名失败：": "Rename failed: ",
+    "任务名": "Task name",
+    "已重命名任务：": "Renamed task: ",
+    "」\n\n计划、事件和看板数据都会删除，不可恢复。": "\"\n\nThe plan, events, and board data will be deleted permanently.",
+    "已删除任务：": "Deleted task: ",
+    "删除失败：": "Delete failed: ",
+    "」\n\n项目目录会移到该 session 的 .trash 下，不再显示在看板；\n可以从磁盘恢复。": "\"\n\nThe project directory will be moved to this session's .trash and hidden from the board;\nyou can restore it from disk.",
+    "已删除项目：": "Deleted project: ",
+    "」\n\n仅移除看板：保留磁盘数据；\n删除磁盘数据：同时删除该会话的任务数据，不可恢复。": "\"\n\nRemove from board only: keep the disk data.\nDelete disk data: also delete this session's task data permanently.",
+    "仅移除看板": "Remove from board only",
+    "删除磁盘数据": "Delete disk data",
+    "开启通知失败": "Failed to enable notifications",
+    "通知已开启": "Notifications enabled",
+    "桌面通知已开启": "Desktop notifications enabled",
+    "通知被禁用": "Notifications disabled",
+    "已在浏览器中拒绝通知权限": "Notification permission denied in browser",
+    "通知不可用": "Notifications unavailable",
+    "当前浏览器不支持桌面通知": "This browser does not support desktop notifications",
+    "开启通知": "Enable notifications",
+    "点击开启桌面通知（需要浏览器授权）": "Click to enable desktop notifications (browser permission required)",
+    "通知权限已被拒绝，请在浏览器站点设置中手动开启": "Notification permission was denied; enable it in your browser's site settings.",
+    "通知权限被拒绝": "Notification permission denied",
+    "未授予通知权限": "Notification permission not granted",
+    "进度通知": "Progress notifications",
+    "关闭": "Close",
+    "进行": "In progress",
+    "完成": "Done",
+    "失败": "Failed",
+    "等待": "Waiting",
+    "已取消": "Cancelled",
+    "工作中": "Working",
+    "空闲": "Idle",
+    "阻塞": "Blocked",
+    "跳过": "Skipped",
+    "初始化": "Initialized",
+    "开始": "Started",
+    "恢复": "Resumed",
+    "心跳": "Heartbeat",
+    "计划修订": "Plan revised",
+    "通知": "Notification",
+    "结束": "Ended",
+    "备注": "Note",
+    "连接中": "Connecting",
+    "正在连接进度服务": "Connecting to progress service",
+    "实时连接": "Live",
+    "实时推送已连接": "Live updates connected",
+    "轮询中 · 3s": "Polling · 3s",
+    "实时推送中断，正在每 3 秒轮询": "Live stream interrupted; polling every 3 seconds",
+    "离线": "Offline",
+    "右侧": "Right",
+    "左侧": "Left",
+    "上方": "Above",
+    "下方": "Below",
+  "设置": "Settings",
+  "语言": "Language",
+  "语言与时区": "Language & timezone",
+  "时区（IANA）": "Timezone (IANA)",
+  "输入 IANA 时区名，或 system 跟随系统": "Enter an IANA timezone name, or system to follow the system",
+  "保存失败：": "Save failed: ",
+  "设置已保存": "Settings saved"
+  };
+  function t(value) {
+    if (UI_LANG !== 'en') return value;
+    return Object.prototype.hasOwnProperty.call(EN, value) ? EN[value] : value;
   }
-  var BEIJING_TZ = 'Asia/Shanghai';
-  var beijingTimeFmt = null, beijingFullFmt = null;
-  try {
-    beijingTimeFmt = new Intl.DateTimeFormat('en-GB', {
-      timeZone: BEIJING_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
-    });
-    beijingFullFmt = new Intl.DateTimeFormat('zh-CN', {
-      timeZone: BEIJING_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
-    });
-  } catch (e) { /* Intl unavailable */ }
+  function tf(value, vars) {
+    var out = t(value);
+    for (var key in (vars || {})) out = out.replace(new RegExp('\\{' + key + '\\}', 'g'), String(vars[key]));
+    return out;
+  }
+  function currentSettings() {
+    return (state && state.snapshot && state.snapshot.settings) || {};
+  }
+  function currentTimeZone() {
+    var zone = currentSettings().timezone || 'Asia/Shanghai';
+    return zone === 'system' ? 'system' : zone;
+  }
+  function timeZoneOption() {
+    return currentTimeZone() === 'system' ? undefined : currentTimeZone();
+  }
+  function timezoneLabel() {
+    return currentTimeZone() === 'system' ? t('跟随系统') : currentTimeZone();
+  }
+  function applyUiSettings(settings) {
+    var lang = settings && settings.language === 'en' ? 'en' : 'zh-CN';
+    UI_LANG = lang;
+    try { document.documentElement.lang = lang; } catch (e) { /* ignore */ }
+    timeFmtCache = {};
+  }
+  function applySnapshotSettings(snap) {
+    applyUiSettings(snap && snap.settings);
+  }
+
+  /* ---------- time formatting ---------- */
+  var timeFmtCache = {};
+  function makeTimeFmt(locale, options) {
+    var zone = timeZoneOption();
+    var key = locale + '|' + (zone || 'system') + '|' + JSON.stringify(options);
+    if (timeFmtCache[key]) return timeFmtCache[key];
+    var opts = Object.assign({}, options);
+    if (zone) opts.timeZone = zone;
+    try { opts = Object.assign({}, opts, { timeZone: opts.timeZone || undefined }); } catch (e) { /* ignore */ }
+    var fmt = new Intl.DateTimeFormat(locale, opts);
+    timeFmtCache[key] = fmt;
+    return fmt;
+  }
+  function fmtClock(ts) {
+    try {
+      return makeTimeFmt('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(ts));
+    } catch (e) {
+      var d = new Date(ts);
+      return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    }
+  }
   function fmtBeijing(ms) {
     if (ms == null) return '—';
-    try { if (beijingTimeFmt) return beijingTimeFmt.format(new Date(ms)); } catch (e) { /* ignore */ }
+    try { return makeTimeFmt('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(ms)); } catch (e) { /* ignore */ }
     return fmtClock(ms);
   }
   function beijingFull(ms) {
     if (ms == null) return '';
-    try { if (beijingFullFmt) return beijingFullFmt.format(new Date(ms)) + '（北京时间）'; } catch (e) { /* ignore */ }
+    try {
+      var locale = UI_LANG === 'en' ? 'en-US' : 'zh-CN';
+      return makeTimeFmt(locale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(ms)) + ' ' + tf('（{tz}）', { tz: timezoneLabel() });
+    } catch (e) { /* ignore */ }
     return new Date(ms).toString();
   }
   function timeCell(ms) {
@@ -628,9 +879,14 @@
   }
   function fmtDateTime(ts) {
     if (ts == null) return '';
-    var d = new Date(ts);
-    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
-      pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    try {
+      var locale = UI_LANG === 'en' ? 'en-US' : 'zh-CN';
+      return makeTimeFmt(locale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(ts));
+    } catch (e) {
+      var d = new Date(ts);
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+        pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    }
   }
   function fmtDur(ms) {
     if (ms == null || !isFinite(ms) || ms < 0) return '—';
@@ -643,10 +899,10 @@
   }
   function relAge(sec) {
     var s = Math.max(0, Math.floor(sec));
-    if (s < 60) return s + 's 前';
-    if (s < 3600) return Math.floor(s / 60) + 'm ' + (s % 60) + 's 前';
-    if (s < 86400) return Math.floor(s / 3600) + 'h ' + Math.floor((s % 3600) / 60) + 'm 前';
-    return Math.floor(s / 86400) + 'd 前';
+    if (s < 60) return s + t('s 前');
+    if (s < 3600) return Math.floor(s / 60) + 'm ' + (s % 60) + t('s 前');
+    if (s < 86400) return Math.floor(s / 3600) + 'h ' + Math.floor((s % 3600) / 60) + t('m 前');
+    return Math.floor(s / 86400) + t('d 前');
   }
 
   /* ---------- status dictionaries ---------- */
@@ -711,7 +967,8 @@
 
   function statusMeta(map, value) {
     var raw = str(value);
-    return map[raw] || [raw || '未知', 'idle'];
+    var meta = map[raw] || [raw || t('未知'), 'idle'];
+    return [t(meta[0]), meta[1]];
   }
   function statusLabel(map, value) { return statusMeta(map, value)[0]; }
 
@@ -825,30 +1082,30 @@
     if (raw === 'in_progress' || raw === 'running' || raw === 'working') dot.classList.add('pulse-dot');
     el.appendChild(dot);
     el.appendChild(mk('span', 'pill-label', meta[0]));
-    if (raw) el.title = '状态：' + raw;
+    if (raw) el.title = t('状态：') + raw;
     return el;
   }
   function revChip(rev) {
     var n = num(rev);
     if (n == null) return null;
-    return mk('span', 'chip rev', '计划 v' + Math.round(n));
+    return mk('span', 'chip rev', t('计划 v') + Math.round(n));
   }
   function kindBadge(kind) {
     var raw = str(kind);
     if (!raw) return null;
     var local = raw === 'local';
     var ingest = raw === 'ingest' || raw === 'remote';
-    var label = local ? '本地' : (ingest ? '远程' : raw);
+    var label = local ? t('本地') : (ingest ? t('远程') : raw);
     var cls = 'chip kind ' + (local ? 'kind-local' : (ingest ? 'kind-remote' : ''));
     var el = mk('span', cls, label);
-    el.title = '项目类型：' + raw;
+    el.title = t('项目类型：') + raw;
     return el;
   }
   function agentKindBadge(kind) {
     var k = str(kind);
     if (k !== 'lead' && k !== 'job') return null;
-    var el = mk('span', 'chip ag-kind ' + (k === 'lead' ? 'ag-kind-lead' : 'ag-kind-job'), k === 'lead' ? '主控' : '后台');
-    el.title = k === 'lead' ? '主控 Agent' : '后台任务 Agent';
+    var el = mk('span', 'chip ag-kind ' + (k === 'lead' ? 'ag-kind-lead' : 'ag-kind-job'), k === 'lead' ? t('主控') : t('后台'));
+    el.title = k === 'lead' ? t('主控 Agent') : t('后台任务 Agent');
     return el;
   }
   function statChip(text, cls) { return mk('span', 'chip ' + cls, text); }
@@ -1005,9 +1262,9 @@
     var skipped = num(p.skipped) || 0;
     var base = total > 0 ? total : 1;
     var meta = mk('div', 'progress-meta');
-    meta.appendChild(span('progress-count', '完成 ' + done + ' / ' + total));
-    if (failed) meta.appendChild(span('progress-fail-count', '失败 ' + failed));
-    if (skipped) meta.appendChild(span('progress-skip-count', '跳过 ' + skipped));
+    meta.appendChild(span('progress-count', t('完成 ') + done + ' / ' + total));
+    if (failed) meta.appendChild(span('progress-fail-count', t('失败 ') + failed));
+    if (skipped) meta.appendChild(span('progress-skip-count', t('跳过 ') + skipped));
     if (!failed && !skipped) meta.appendChild(span('progress-pct', Math.round(p.percent) + '%'));
     var track = mk('div', 'progress-track');
     var doneWidth = Math.min(100, done / base * 100);
@@ -1040,8 +1297,8 @@
     var seq = st ? parseInt(st.seq, 10) || 0 : 0;
     var shown = seq ? '#' + seq : id;
     var el = mk('span', 'chip dep', shown);
-    if (st) el.title = '依赖步骤：' + shown + '（' + id + '）· ' + (str(st.title) || id) + ' · ' + statusLabel(STEP_STATUS, st.status);
-    else el.title = '依赖步骤 ' + shown;
+    if (st) el.title = t('依赖步骤：') + shown + '（' + id + '）· ' + (str(st.title) || id) + ' · ' + statusLabel(STEP_STATUS, st.status);
+    else el.title = t('依赖步骤 ') + shown;
     return el;
   }
   function ownerCell(ownerId, agents) {
@@ -1053,7 +1310,7 @@
     dot.style.background = safeColor(ag && ag.color, '#8b98ab');
     el.appendChild(dot);
     el.appendChild(span('owner-name', ag ? (str(ag.name) || id) : id));
-    if (ag && str(ag.role)) el.title = '角色：' + str(ag.role);
+    if (ag && str(ag.role)) el.title = t('角色：') + str(ag.role);
     return el;
   }
   function elapsedCell(step) {
@@ -1096,7 +1353,7 @@
     var box = mk('div', 'phase-head');
     var status = str(phase && phase.status);
     box.appendChild(mk('span', 'dot ph-' + (STEP_STATUS[status] ? status : 'pending')));
-    box.appendChild(span('phase-title', str(phase && phase.title) || '未命名阶段'));
+    box.appendChild(span('phase-title', str(phase && phase.title) || t('未命名阶段')));
     var done = num(phase && phase.done);
     if (done == null) done = countDone(steps);
     var total = num(phase && phase.total);
@@ -1160,21 +1417,21 @@
     if (str(step.size)) tagBits.push(str(step.size));
     if (tagBits.length) {
       var tagEl = mk('code', 'step-tag', tagBits.join(' | '));
-      if (id) tagEl.title = '内部 id: ' + id;
+      if (id) tagEl.title = t('内部 id: ') + id;
       titleLine.appendChild(tagEl);
     }
-    var titleEl = mk('span', 'step-title', str(step.title) || '未命名步骤');
+    var titleEl = mk('span', 'step-title', str(step.title) || t('未命名步骤'));
     var acceptance = str(step.acceptance);
     var note = str(step.note);
     var tooltip = [];
-    if (acceptance) tooltip.push('验收：' + acceptance);
-    if (note) tooltip.push('备注：' + note);
+    if (acceptance) tooltip.push(t('验收：') + acceptance);
+    if (note) tooltip.push(t('备注：') + note);
     if (tooltip.length) titleEl.title = tooltip.join('\n');
     titleLine.appendChild(titleEl);
     if (note) {
-      var mark = mk('button', 'note-mark', '注');
+      var mark = mk('button', 'note-mark', t('注'));
       mark.type = 'button';
-      mark.title = '备注：' + note;
+      mark.title = t('备注：') + note;
       mark.addEventListener('click', function (event) {
         event.stopPropagation();
         toggleStepNote(step.id);
@@ -1191,7 +1448,7 @@
       else tdTitle.appendChild(progressEl);
     }
     if (note && state.openNotes.has(str(step.id))) {
-      tdTitle.appendChild(mk('div', 'step-note-line', '备注：' + note));
+      tdTitle.appendChild(mk('div', 'step-note-line', t('备注：') + note));
     }
     tr.addEventListener('click', function (event) {
       var target = event.target;
@@ -1252,7 +1509,7 @@
     brand.setAttribute('data-nav', '');
     brand.appendChild(mk('span', 'brand-mark'));
     brand.appendChild(mk('span', 'brand-name', 'TaskPulse'));
-    brand.appendChild(mk('small', 'brand-sub', '任务进度看板'));
+    brand.appendChild(mk('small', 'brand-sub', t('任务进度看板')));
     bar.appendChild(brand);
 
     var right = mk('div', 'topbar-right');
@@ -1262,28 +1519,93 @@
     conn.appendChild(label);
     connEls.push({ el: conn, label: label });
     right.appendChild(conn);
+    var settingsBtn = mk('button', 'btn', t('设置'));
+    settingsBtn.type = 'button';
+    settingsBtn.title = t('语言与时区');
+    settingsBtn.addEventListener('click', openSettings);
+    right.appendChild(settingsBtn);
     right.appendChild(notifyButton());
     bar.appendChild(right);
     return bar;
+  }
+
+  function openSettings() {
+    var current = currentSettings();
+    var backdrop = mk('div', 'modal-backdrop');
+    var modal = mk('div', 'modal');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.appendChild(mk('h3', 'modal-title', t('设置')));
+    var body = mk('div', 'modal-body');
+    var langRow = mk('div', 'settings-field');
+    langRow.appendChild(mk('label', 'settings-label', t('语言')));
+    var langSelect = mk('select', 'modal-input');
+    var zh = mk('option', null, '简体中文'); zh.value = 'zh-CN'; langSelect.appendChild(zh);
+    var en = mk('option', null, 'English'); en.value = 'en'; langSelect.appendChild(en);
+    langSelect.value = current.language === 'en' ? 'en' : 'zh-CN';
+    langRow.appendChild(langSelect); body.appendChild(langRow);
+    var tzRow = mk('div', 'settings-field');
+    tzRow.appendChild(mk('label', 'settings-label', t('时区（IANA）')));
+    var tzInput = mk('input', 'modal-input');
+    tzInput.type = 'text'; tzInput.value = current.timezone || 'Asia/Shanghai';
+    tzInput.setAttribute('list', 'tp-timezones');
+    tzInput.placeholder = 'Asia/Shanghai';
+    var zones = ['system', 'UTC', 'Asia/Shanghai', 'Asia/Tokyo', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles'];
+    try { if (typeof Intl.supportedValuesOf === 'function') zones = zones.concat(Intl.supportedValuesOf('timeZone')); } catch (e) { /* ignore */ }
+    var datalist = mk('datalist'); datalist.id = 'tp-timezones';
+    var seen = {};
+    zones.forEach(function (zone) { if (seen[zone]) return; seen[zone] = true; var opt = mk('option'); opt.value = zone; datalist.appendChild(opt); });
+    tzRow.appendChild(tzInput); tzRow.appendChild(datalist); body.appendChild(tzRow);
+    body.appendChild(mk('div', 'settings-label', t('输入 IANA 时区名，或 system 跟随系统')));
+    modal.appendChild(body);
+    var error = mk('div', 'settings-error'); modal.appendChild(error);
+    var actions = mk('div', 'modal-actions');
+    var cancel = mk('button', 'btn', t('取消')); cancel.type = 'button';
+    var save = mk('button', 'btn primary', t('保存')); save.type = 'button';
+    function close() { document.removeEventListener('keydown', onKey); try { document.body.classList.remove('modal-open'); } catch (e) {} try { if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop); } catch (e2) {} }
+    function onKey(ev) { if (ev.key === 'Escape') close(); }
+    cancel.addEventListener('click', close);
+    save.addEventListener('click', function () {
+      error.textContent = '';
+      save.disabled = true;
+      apiPost('/api/settings', { language: langSelect.value, timezone: tzInput.value.trim() || 'system' }).then(function (data) {
+        var settings = data.settings || {};
+        if (state.snapshot) state.snapshot.settings = settings;
+        applySnapshotSettings(settings);
+        close();
+        safeRender();
+        toast(t('设置已保存'), 'ok');
+      }).catch(function (err) {
+        save.disabled = false;
+        error.textContent = t('保存失败：') + (err && err.message ? err.message : String(err));
+      });
+    });
+    actions.appendChild(cancel); actions.appendChild(save); modal.appendChild(actions);
+    backdrop.appendChild(modal);
+    backdrop.addEventListener('click', function (ev) { if (ev.target === backdrop) close(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(backdrop);
+    try { document.body.classList.add('modal-open'); } catch (e) { /* ignore */ }
+    try { langSelect.focus(); } catch (e2) { /* ignore */ }
   }
 
   /* ---------- loading / offline / missing ---------- */
   function loadingView() {
     var box = mk('div', 'loading');
     box.appendChild(mk('div', 'spinner'));
-    box.appendChild(span('loading-text', '正在连接进度服务…'));
+    box.appendChild(span('loading-text', t('正在连接进度服务…')));
     return box;
   }
   function offlineView() {
     var box = mk('div', 'loading');
-    box.appendChild(mk('h1', 'state-title', '无法连接到进度服务'));
-    box.appendChild(span('state-msg', '请确认 board.py serve 正在运行。页面会自动重试，也可以手动重试。'));
-    var btn = mk('button', 'btn', '立即重试');
+    box.appendChild(mk('h1', 'state-title', t('无法连接到进度服务')));
+    box.appendChild(span('state-msg', t('请确认 board.py serve 正在运行。页面会自动重试，也可以手动重试。')));
+    var btn = mk('button', 'btn', t('立即重试'));
     btn.type = 'button';
     btn.addEventListener('click', function () {
       fetchState().catch(function () {
         setConn('offline');
-        toast('仍然无法连接到进度服务', 'err');
+        toast(t('仍然无法连接到进度服务'), 'err');
       });
     });
     box.appendChild(btn);
@@ -1295,7 +1617,7 @@
     var card = mk('section', 'card state-card');
     card.appendChild(mk('h1', 'state-title', title));
     card.appendChild(mk('p', 'state-msg', message));
-    var home = mk('a', 'btn', '返回总览');
+    var home = mk('a', 'btn', t('返回总览'));
     home.href = '/';
     home.setAttribute('data-nav', '');
     card.appendChild(home);
@@ -1303,10 +1625,10 @@
     return page;
   }
   function unknownView(path) {
-    return stateView('页面不存在', '无法识别的路径「' + str(path) + '」。请返回总览重新进入。');
+    return stateView(t('页面不存在'), t('无法识别的路径「') + str(path) + t('」。请返回总览重新进入。'));
   }
   function backLink() {
-    var a = mk('a', 'back-link', '← 返回总览');
+    var a = mk('a', 'back-link', t('← 返回总览'));
     a.href = '/';
     a.setAttribute('data-nav', '');
     return a;
@@ -1341,8 +1663,8 @@
     var thead = mk('thead');
     var headRow = mk('tr');
     var labels = showProject === false
-      ? ['状态', '任务', '进度', '当前', '计划', '最后更新', '操作']
-      : ['状态', '项目', '任务', '进度', '当前', '计划', '最后更新', '操作'];
+      ? [t('状态'), t('任务'), t('进度'), t('当前'), t('计划'), t('最后更新'), t('操作')]
+      : [t('状态'), t('项目'), t('任务'), t('进度'), t('当前'), t('计划'), t('最后更新'), t('操作')];
     for (var h = 0; h < labels.length; h++) headRow.appendChild(mk('th', '', labels[h]));
     thead.appendChild(headRow);
     table.appendChild(thead);
@@ -1363,8 +1685,8 @@
     }
     var card = mk('section', 'card task-list');
     var head = mk('div', 'task-list-head');
-    head.appendChild(mk('h2', 'task-list-title', '全部任务'));
-    head.appendChild(span('task-list-count', rows.length + ' 个任务 · ' + running + ' 个进行中 · 点击行查看步骤'));
+    head.appendChild(mk('h2', 'task-list-title', t('全部任务')));
+    head.appendChild(span('task-list-count', rows.length + t(' 个任务 · ') + running + t(' 个进行中 · 点击行查看步骤')));
     card.appendChild(head);
     card.appendChild(taskTable(rows));
     return card;
@@ -1386,7 +1708,7 @@
   function projectView(route) {
     var project = findProject(route.projectId);
     if (!project) {
-      return stateView('找不到项目', '项目「' + str(route.projectId) + '」不存在，或已被从注册表中移除。');
+      return stateView(t('找不到项目'), t('项目「') + str(route.projectId) + t('」不存在，或已被从注册表中移除。'));
     }
     var selectedLocal = str(route.localProjectId);
     var rows = runRowsForProject(project);
@@ -1409,22 +1731,22 @@
     applyAccent(hero, project.color);
     var line = mk('div', 'project-line');
     line.appendChild(mk('span', 'pc-dot'));
-    line.appendChild(span('project-name', activeLocal ? (str(activeLocal.name) || str(activeLocal.id)) : (str(project.name) || str(project.id) || '未命名项目')));
+    line.appendChild(span('project-name', activeLocal ? (str(activeLocal.name) || str(activeLocal.id)) : (str(project.name) || str(project.id) || t('未命名项目'))));
     if (activeLocal) {
-      line.appendChild(mk('span', 'chip accent', activeLocal.current ? '逻辑项目 · 当前' : '逻辑项目'));
+      line.appendChild(mk('span', 'chip accent', activeLocal.current ? t('逻辑项目 · 当前') : t('逻辑项目')));
       var localActions = mk('div', 'project-line-actions');
-      var localRename = mk('button', 'btn tiny card-edit', '重命名');
+      var localRename = mk('button', 'btn tiny card-edit', t('重命名'));
       localRename.type = 'button';
-      localRename.title = '重命名项目';
+      localRename.title = t('重命名项目');
       localRename.addEventListener('click', function (event) {
         event.preventDefault();
         event.stopPropagation();
         renameLocalProject(project, activeLocal);
       });
       localActions.appendChild(localRename);
-      var localDelete = mk('button', 'btn tiny danger', '删除');
+      var localDelete = mk('button', 'btn tiny danger', t('删除'));
       localDelete.type = 'button';
-      localDelete.title = '删除项目';
+      localDelete.title = t('删除项目');
       localDelete.addEventListener('click', function (event) {
         event.preventDefault();
         event.stopPropagation();
@@ -1436,9 +1758,9 @@
       var kb = kindBadge(project.kind);
       if (kb) line.appendChild(kb);
       var projectActions = mk('div', 'project-line-actions');
-      var sessionDelete = mk('button', 'btn tiny danger', '删除');
+      var sessionDelete = mk('button', 'btn tiny danger', t('删除'));
       sessionDelete.type = 'button';
-      sessionDelete.title = '删除会话项目';
+      sessionDelete.title = t('删除会话项目');
       sessionDelete.addEventListener('click', function (event) {
         event.preventDefault();
         event.stopPropagation();
@@ -1448,15 +1770,15 @@
       line.appendChild(projectActions);
     }
     var src = str(project.sourceStatus);
-    if (src && src !== 'ok') line.appendChild(mk('span', 'chip warn', '数据源 ' + src));
+    if (src && src !== 'ok') line.appendChild(mk('span', 'chip warn', t('数据源 ') + src));
     hero.appendChild(line);
 
     var meta = mk('div', 'meta-row');
-    meta.appendChild(span('meta-item', rows.length + ' 个任务'));
-    if (running) meta.appendChild(statChip('进行中 ' + running, 'stat-info'));
+    meta.appendChild(span('meta-item', rows.length + t(' 个任务')));
+    if (running) meta.appendChild(statChip(t('进行中 ') + running, 'stat-info'));
     var last = str(project.lastActivityAt);
     if (last) {
-      meta.appendChild(span('meta-item', '最后活动 '));
+      meta.appendChild(span('meta-item', t('最后活动 ')));
       meta.appendChild(agoEl(last, null));
     }
     hero.appendChild(meta);
@@ -1465,8 +1787,8 @@
 
     if (locals.length) {
       var bar = mk('section', 'card local-projects-bar');
-      bar.appendChild(span('local-projects-label', '项目'));
-      var allLink = mk('a', 'local-project-chip' + (selectedLocal ? '' : ' active'), '全部任务');
+      bar.appendChild(span('local-projects-label', t('项目')));
+      var allLink = mk('a', 'local-project-chip' + (selectedLocal ? '' : ' active'), t('全部任务'));
       allLink.href = '/p/' + encodeURIComponent(str(project.id));
       allLink.setAttribute('data-nav', '');
       bar.appendChild(allLink);
@@ -1475,7 +1797,7 @@
         var link = mk('a', 'local-project-chip' + (selectedLocal === str(item.id) ? ' active' : ''), str(item.name));
         link.href = '/p/' + encodeURIComponent(str(project.id)) + '?project=' + encodeURIComponent(str(item.id));
         link.setAttribute('data-nav', '');
-        if (item.current) link.appendChild(span('local-project-current', '当前'));
+        if (item.current) link.appendChild(span('local-project-current', t('当前')));
         if (item.tasks) link.appendChild(span('local-project-count', str(item.tasks)));
         bar.appendChild(link);
       }
@@ -1484,10 +1806,10 @@
 
     var card = mk('section', 'card task-list');
     var head = mk('div', 'task-list-head');
-    head.appendChild(mk('h2', 'task-list-title', '任务列表'));
-    head.appendChild(span('task-list-count', rows.length + ' 个任务 · 点击行查看步骤'));
+    head.appendChild(mk('h2', 'task-list-title', t('任务列表')));
+    head.appendChild(span('task-list-count', rows.length + t(' 个任务 · 点击行查看步骤')));
     card.appendChild(head);
-    if (!rows.length) card.appendChild(emptyBox('该项目还没有任务记录。'));
+    if (!rows.length) card.appendChild(emptyBox(t('该项目还没有任务记录。')));
     else card.appendChild(taskTable(rows, false));
     page.appendChild(card);
     return page;
@@ -1515,7 +1837,7 @@
 
     var titleCell = mk('td');
     var titleLine = mk('div', 'task-title-line');
-    titleLine.appendChild(span('task-title', str(run.title) || '未命名运行'));
+    titleLine.appendChild(span('task-title', str(run.title) || t('未命名运行')));
     if (str(run.localProjectName)) titleLine.appendChild(mk('span', 'chip', str(run.localProjectName)));
     titleCell.appendChild(titleLine);
     titleCell.appendChild(span('task-sub', str(run.id)));
@@ -1534,10 +1856,10 @@
     }
     if (active.length) {
       var first = active[0];
-      currentCell.appendChild(span('task-current', str(first.name) + ' · ' + (str(first.currentText) || str(first.currentStep) || '处理中')));
+      currentCell.appendChild(span('task-current', str(first.name) + ' · ' + (str(first.currentText) || str(first.currentStep) || t('处理中'))));
       if (active.length > 1) currentCell.appendChild(span('task-current-extra', '+' + (active.length - 1)));
     } else if (str(run.status) === 'completed') {
-      currentCell.appendChild(span('task-muted', '已结束'));
+      currentCell.appendChild(span('task-muted', t('已结束')));
     } else {
       currentCell.appendChild(span('task-muted', '—'));
     }
@@ -1555,8 +1877,8 @@
     var actCell = mk('td', 'cell-act');
     var renameBtn = mk('button', 'row-edit', '✎');
     renameBtn.type = 'button';
-    renameBtn.title = '重命名任务';
-    renameBtn.setAttribute('aria-label', '重命名任务');
+    renameBtn.title = t('重命名任务');
+    renameBtn.setAttribute('aria-label', t('重命名任务'));
     renameBtn.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -1565,8 +1887,8 @@
     actCell.appendChild(renameBtn);
     var delBtn = mk('button', 'row-del', '×');
     delBtn.type = 'button';
-    delBtn.title = '删除任务';
-    delBtn.setAttribute('aria-label', '删除任务');
+    delBtn.title = t('删除任务');
+    delBtn.setAttribute('aria-label', t('删除任务'));
     delBtn.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -1589,12 +1911,12 @@
     var page = mk('div', 'page');
     page.appendChild(overviewHead(projects));
     if (!projects.length) {
-      page.appendChild(emptyBox('还没有项目。用 board.py init 注册项目后，项目卡片会自动出现在这里。'));
+      page.appendChild(emptyBox(t('还没有项目。用 board.py init 注册项目后，项目卡片会自动出现在这里。')));
       return page;
     }
     var cardsHead = mk('div', 'section-head');
-    cardsHead.appendChild(mk('h2', 'section-title', '项目'));
-    cardsHead.appendChild(span('section-hint', '一个 session 下的逻辑项目'));
+    cardsHead.appendChild(mk('h2', 'section-title', t('项目')));
+    cardsHead.appendChild(span('section-hint', t('一个 session 下的逻辑项目')));
     page.appendChild(cardsHead);
     var cards = mk('div', 'cards');
     var cardCount = 0;
@@ -1612,14 +1934,14 @@
         cardCount++;
       }
     }
-    if (!cardCount) page.appendChild(emptyBox('还没有可展示的项目。'));
+    if (!cardCount) page.appendChild(emptyBox(t('还没有可展示的项目。')));
     else page.appendChild(cards);
     return page;
   }
   function overviewHead(projects) {
     var head = mk('div', 'page-head');
     var left = mk('div', 'page-head-left');
-    left.appendChild(mk('h1', 'page-title', '任务进度总览'));
+    left.appendChild(mk('h1', 'page-title', t('任务进度总览')));
     var sub = mk('p', 'page-sub');
     var running = 0, totalRuns = 0, i, j;
     for (i = 0; i < projects.length; i++) {
@@ -1630,11 +1952,11 @@
         if (st === 'running' || st === 'in_progress') running++;
       }
     }
-    sub.appendChild(span('', '共 ' + projects.length + ' 个会话'));
+    sub.appendChild(span('', t('共 ') + projects.length + t(' 个会话')));
     sub.appendChild(sep());
-    sub.appendChild(span('', totalRuns + ' 个任务 · ' + running + ' 个进行中'));
+    sub.appendChild(span('', totalRuns + t(' 个任务 · ') + running + t(' 个进行中')));
     sub.appendChild(sep());
-    sub.appendChild(span('', '更新于 '));
+    sub.appendChild(span('', t('更新于 ')));
     sub.appendChild(snapshotAgeEl());
     left.appendChild(sub);
     head.appendChild(left);
@@ -1654,12 +1976,12 @@
     applyAccent(card, session.color);
     var head = mk('div', 'pc-head');
     head.appendChild(mk('span', 'pc-dot'));
-    head.appendChild(mk('span', 'pc-name', str(local.name) || lid || '未命名项目'));
-    if (local.current) head.appendChild(mk('span', 'chip accent', '当前'));
+    head.appendChild(mk('span', 'pc-name', str(local.name) || lid || t('未命名项目')));
+    if (local.current) head.appendChild(mk('span', 'chip accent', t('当前')));
     var localRename = mk('button', 'card-del card-edit', '✎');
     localRename.type = 'button';
-    localRename.title = '重命名项目';
-    localRename.setAttribute('aria-label', '重命名项目');
+    localRename.title = t('重命名项目');
+    localRename.setAttribute('aria-label', t('重命名项目'));
     localRename.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -1668,8 +1990,8 @@
     head.appendChild(localRename);
     var localDel = mk('button', 'card-del', '×');
     localDel.type = 'button';
-    localDel.title = '删除项目';
-    localDel.setAttribute('aria-label', '删除项目');
+    localDel.title = t('删除项目');
+    localDel.setAttribute('aria-label', t('删除项目'));
     localDel.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -1684,18 +2006,18 @@
     })[0];
     var runLine = mk('div', 'pc-run');
     if (run) {
-      runLine.appendChild(mk('span', 'pc-run-title', str(run.title) || '未命名运行'));
+      runLine.appendChild(mk('span', 'pc-run-title', str(run.title) || t('未命名运行')));
       runLine.appendChild(statusPill(RUN_STATUS, run.status));
     } else {
-      runLine.appendChild(span('pc-run-title dim', '暂无任务'));
+      runLine.appendChild(span('pc-run-title dim', t('暂无任务')));
     }
     card.appendChild(runLine);
     if (run) card.appendChild(progressBar(progressOf(run), false));
-    else card.appendChild(span('pc-nodata', '0 个任务'));
+    else card.appendChild(span('pc-nodata', t('0 个任务')));
     var foot = mk('div', 'pc-foot');
-    foot.appendChild(span('', (local.tasks || 0) + ' 个任务'));
-    if (local.running) foot.appendChild(span('chip', '进行中 ' + local.running));
-    foot.appendChild(span('pc-go', '查看 →'));
+    foot.appendChild(span('', (local.tasks || 0) + t(' 个任务')));
+    if (local.running) foot.appendChild(span('chip', t('进行中 ') + local.running));
+    foot.appendChild(span('pc-go', t('查看 →')));
     card.appendChild(foot);
     return card;
   }
@@ -1709,15 +2031,15 @@
 
     var head = mk('div', 'pc-head');
     head.appendChild(mk('span', 'pc-dot'));
-    head.appendChild(mk('span', 'pc-name', str(project.name) || pid || '未命名项目'));
+    head.appendChild(mk('span', 'pc-name', str(project.name) || pid || t('未命名项目')));
     var kb = kindBadge(project.kind);
     if (kb) head.appendChild(kb);
     var src = str(project.sourceStatus);
-    if (src && src !== 'ok') head.appendChild(mk('span', 'chip warn', '数据源 ' + src));
+    if (src && src !== 'ok') head.appendChild(mk('span', 'chip warn', t('数据源 ') + src));
     var cardDel = mk('button', 'card-del', '×');
     cardDel.type = 'button';
-    cardDel.title = '删除项目';
-    cardDel.setAttribute('aria-label', '删除项目');
+    cardDel.title = t('删除项目');
+    cardDel.setAttribute('aria-label', t('删除项目'));
     cardDel.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -1728,15 +2050,15 @@
 
     var runLine = mk('div', 'pc-run');
     if (run) {
-      runLine.appendChild(mk('span', 'pc-run-title', str(run.title) || '未命名运行'));
+      runLine.appendChild(mk('span', 'pc-run-title', str(run.title) || t('未命名运行')));
       runLine.appendChild(statusPill(RUN_STATUS, run.status));
     } else {
-      runLine.appendChild(span('pc-run-title dim', '暂无运行记录'));
+      runLine.appendChild(span('pc-run-title dim', t('暂无运行记录')));
     }
     card.appendChild(runLine);
 
     if (run) card.appendChild(progressBar(progressOf(run), false));
-    else card.appendChild(span('pc-nodata', '暂无进度数据'));
+    else card.appendChild(span('pc-nodata', t('暂无进度数据')));
 
     var agentsWrap = mk('div', 'pc-agents');
     var agents = arr(run && run.agents);
@@ -1746,7 +2068,7 @@
       if (ast === 'working' || ast === 'blocked') active.push(agents[i]);
     }
     var agHead = mk('div', 'pc-agents-head');
-    agHead.appendChild(span('', '活跃 Agent'));
+    agHead.appendChild(span('', t('活跃 Agent')));
     agHead.appendChild(span('pc-agents-count', active.length + ' / ' + agents.length));
     agentsWrap.appendChild(agHead);
     var stepsById = stepIndex(run);
@@ -1754,20 +2076,20 @@
       var shown = active.slice(0, 3);
       for (var j = 0; j < shown.length; j++) agentsWrap.appendChild(cardAgentRow(shown[j], stepsById));
       if (active.length > shown.length) {
-        agentsWrap.appendChild(span('pc-agent-more', '还有 ' + (active.length - shown.length) + ' 个活跃 Agent'));
+        agentsWrap.appendChild(span('pc-agent-more', t('还有 ') + (active.length - shown.length) + t(' 个活跃 Agent')));
       }
     } else {
-      agentsWrap.appendChild(span('pc-agent-none', agents.length ? '暂无活跃 Agent' : '暂无 Agent'));
+      agentsWrap.appendChild(span('pc-agent-none', agents.length ? t('暂无活跃 Agent') : t('暂无 Agent')));
     }
     card.appendChild(agentsWrap);
 
     var locals = arr(project.localProjects);
     if (locals.length) {
       var localWrap = mk('div', 'pc-locals');
-      localWrap.appendChild(span('pc-locals-label', '项目'));
+      localWrap.appendChild(span('pc-locals-label', t('项目')));
       for (var li = 0; li < locals.length; li++) {
         var lp = locals[li];
-        var label = (lp.current ? '● ' : '') + str(lp.name) + (lp.tasks ? ' · ' + lp.tasks : ' · 空');
+        var label = (lp.current ? '● ' : '') + str(lp.name) + (lp.tasks ? ' · ' + lp.tasks : t(' · 空'));
         localWrap.appendChild(mk('span', lp.current ? 'chip accent' : 'chip', label));
       }
       card.appendChild(localWrap);
@@ -1777,13 +2099,13 @@
     var rc = revChip(run && run.revision);
     if (rc) foot.appendChild(rc);
     var last = mk('span', 'pc-last');
-    last.appendChild(span('pc-last-label', '最后活动 '));
+    last.appendChild(span('pc-last-label', t('最后活动 ')));
     last.appendChild(agoEl(str(project.lastActivityAt) || str(run && run.updatedAt), null));
     foot.appendChild(last);
     if (arr(project.runs).length > 1) {
-      foot.appendChild(mk('span', 'chip', '共 ' + arr(project.runs).length + ' 个任务'));
+      foot.appendChild(mk('span', 'chip', t('共 ') + arr(project.runs).length + t(' 个任务')));
     }
-    foot.appendChild(span('pc-go', '查看 →'));
+    foot.appendChild(span('pc-go', t('查看 →')));
     card.appendChild(foot);
 
     return card;
@@ -1815,15 +2137,15 @@
   function detailView(route) {
     var project = findProject(route.projectId);
     if (!project) {
-      return stateView('找不到项目', '项目「' + str(route.projectId) + '」不存在，或已被从注册表中移除。');
+      return stateView(t('找不到项目'), t('项目「') + str(route.projectId) + t('」不存在，或已被从注册表中移除。'));
     }
-    var projectName = str(project.name) || str(project.id) || '该项目';
+    var projectName = str(project.name) || str(project.id) || t('该项目');
     var run = route.runId ? findRun(project, route.runId) : latestRun(project);
     if (!run) {
       if (route.runId) {
-        return stateView('找不到运行记录', '项目「' + projectName + '」中不存在运行「' + str(route.runId) + '」。');
+        return stateView(t('找不到运行记录'), t('项目「') + projectName + t('」中不存在运行「') + str(route.runId) + '」。');
       }
-      return pageForProject(project, '暂无运行记录', '项目「' + projectName + '」还没有任何运行记录。');
+      return pageForProject(project, t('暂无运行记录'), t('项目「') + projectName + t('」还没有任何运行记录。'));
     }
     var page = mk('div', 'page');
     page.appendChild(backLink());
@@ -1842,7 +2164,7 @@
     var card = mk('section', 'card state-card');
     card.appendChild(mk('h1', 'state-title', title));
     card.appendChild(mk('p', 'state-msg', message));
-    var link = mk('a', 'btn', '查看项目最新运行');
+    var link = mk('a', 'btn', t('查看项目最新运行'));
     link.href = '/p/' + encodeURIComponent(str(project.id));
     link.setAttribute('data-nav', '');
     card.appendChild(link);
@@ -1855,34 +2177,34 @@
 
     var line = mk('div', 'project-line');
     line.appendChild(mk('span', 'pc-dot'));
-    var plink = mk('a', 'project-name', str(project.name) || str(project.id) || '未命名项目');
+    var plink = mk('a', 'project-name', str(project.name) || str(project.id) || t('未命名项目'));
     plink.href = '/p/' + encodeURIComponent(str(project.id));
     plink.setAttribute('data-nav', '');
     line.appendChild(plink);
     var kb = kindBadge(project.kind);
     if (kb) line.appendChild(kb);
     var src = str(project.sourceStatus);
-    if (src && src !== 'ok') line.appendChild(mk('span', 'chip warn', '数据源 ' + src));
+    if (src && src !== 'ok') line.appendChild(mk('span', 'chip warn', t('数据源 ') + src));
     line.appendChild(sep());
-    line.appendChild(span('meta-item', '项目最后活动 '));
+    line.appendChild(span('meta-item', t('项目最后活动 ')));
     line.appendChild(agoEl(str(project.lastActivityAt) || str(run.updatedAt), null));
     head.appendChild(line);
 
     var titleLine = mk('div', 'run-title-line');
-    titleLine.appendChild(mk('h1', 'run-title', str(run.title) || '未命名运行'));
+    titleLine.appendChild(mk('h1', 'run-title', str(run.title) || t('未命名运行')));
     var titleActions = mk('div', 'run-title-actions');
-    var renameRun = mk('button', 'btn tiny card-edit', '重命名');
+    var renameRun = mk('button', 'btn tiny card-edit', t('重命名'));
     renameRun.type = 'button';
-    renameRun.title = '重命名任务';
+    renameRun.title = t('重命名任务');
     renameRun.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
       renameTask(project, run);
     });
     titleActions.appendChild(renameRun);
-    var deleteRun = mk('button', 'btn tiny danger', '删除');
+    var deleteRun = mk('button', 'btn tiny danger', t('删除'));
     deleteRun.type = 'button';
-    deleteRun.title = '删除任务';
+    deleteRun.title = t('删除任务');
     deleteRun.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -1898,18 +2220,18 @@
     var rc = revChip(run.revision);
     if (rc) meta.appendChild(rc);
     var started = parseTime(run.startedAt);
-    if (started != null) meta.appendChild(span('meta-item', '开始于 ' + fmtDateTime(started)));
+    if (started != null) meta.appendChild(span('meta-item', t('开始于 ') + fmtDateTime(started)));
     var live = mk('span', 'live');
     live.appendChild(mk('span', 'dot'));
-    live.appendChild(span('live-label', '最后更新 '));
+    live.appendChild(span('live-label', t('最后更新 ')));
     live.appendChild(snapshotAgeEl());
-    live.title = '页面收到快照距今的时间';
+    live.title = t('页面收到快照距今的时间');
     meta.appendChild(live);
     var gen = generatedAtText();
-    if (gen) meta.appendChild(span('meta-item', '生成于 ' + gen));
+    if (gen) meta.appendChild(span('meta-item', t('生成于 ') + gen));
     var prog = progressOf(run);
-    if (prog.inProgress) meta.appendChild(statChip('进行中 ' + prog.inProgress, 'stat-info'));
-    if (prog.failed) meta.appendChild(statChip('失败 ' + prog.failed, 'stat-err'));
+    if (prog.inProgress) meta.appendChild(statChip(t('进行中 ') + prog.inProgress, 'stat-info'));
+    if (prog.failed) meta.appendChild(statChip(t('失败 ') + prog.failed, 'stat-err'));
     head.appendChild(meta);
 
     head.appendChild(progressBar(prog, true));
@@ -1919,15 +2241,15 @@
   function agentLanesCard(run) {
     var card = mk('section', 'card');
     var agents = arr(run.agents);
-    card.appendChild(cardHead('Agent 泳道', agents.length ? agents.length + ' 个 Agent' : ''));
+    card.appendChild(cardHead(t('Agent 泳道'), agents.length ? agents.length + t(' 个 Agent') : ''));
     if (!agents.length) {
-      card.appendChild(emptyBox('暂无 Agent 数据'));
+      card.appendChild(emptyBox(t('暂无 Agent 数据')));
       return card;
     }
     var byId = stepIndex(run);
     var wrap = mk('div', 'lanes');
     var head = mk('div', 'lane lane-head');
-    var labels = ['Agent', '角色', '状态', '当前步骤', '已用时', '最后心跳', '提示'];
+    var labels = ['Agent', t('角色'), t('状态'), t('当前步骤'), t('已用时'), t('最后心跳'), t('提示')];
     for (var i = 0; i < labels.length; i++) head.appendChild(span('', labels[i]));
     wrap.appendChild(head);
     for (var j = 0; j < agents.length; j++) {
@@ -1938,14 +2260,14 @@
   }
   function stallOf(agent) {
     if (!isObj(agent)) return null;
-    if (agent.stalled === true) return ['err', '疑似卡住'];
+    if (agent.stalled === true) return ['err', t('疑似卡住')];
     var status = str(agent.status);
     var age = baseAge(agent);
     if (age == null) return null;
     if (status !== 'working' && status !== 'blocked') return null;
-    if (age >= 300) return ['err', '心跳超时'];
-    if (age >= 120) return ['warn', '心跳延迟'];
-    if (status === 'blocked') return ['warn', '阻塞中'];
+    if (age >= 300) return ['err', t('心跳超时')];
+    if (age >= 120) return ['warn', t('心跳延迟')];
+    if (status === 'blocked') return ['warn', t('阻塞中')];
     return null;
   }
   function laneRow(agent, stepsById) {
@@ -2021,23 +2343,23 @@
   function stepsCard(run) {
     var card = mk('section', 'card');
     var steps = arr(run.steps);
-    var head = cardHead('任务进度表', steps.length ? steps.length + ' 个步骤 · 北京时间' : '');
+    var head = cardHead(t('任务进度表'), steps.length ? steps.length + t(' 个步骤 · ') + timezoneLabel() : '');
     var toggle = mk('button', 'btn small progress-toggle',
-                    '进度位置：' + PROGRESS_POS[state.progressPos]);
+                    t('进度位置：') + t(PROGRESS_POS[state.progressPos]));
     toggle.type = 'button';
-    toggle.title = '点击切换进度条位置（右/左/上/下）';
+    toggle.title = t('点击切换进度条位置（右/左/上/下）');
     toggle.addEventListener('click', cycleProgressPos);
     head.appendChild(toggle);
     card.appendChild(head);
     if (!steps.length) {
-      card.appendChild(emptyBox('暂无步骤数据'));
+      card.appendChild(emptyBox(t('暂无步骤数据')));
       return card;
     }
     var wrap = mk('div', 'steps-wrap');
     var table = mk('table', 'steps');
     var thead = mk('thead');
     var htr = mk('tr');
-    var cols = ['状态', '步骤', '执行者', '开始时间', '结束时间', '耗时', '依赖阻塞', '证据'];
+    var cols = [t('状态'), t('步骤'), t('执行者'), t('开始时间'), t('结束时间'), t('耗时'), t('依赖阻塞'), t('证据')];
     for (var i = 0; i < cols.length; i++) {
       var th = mk('th');
       th.scope = 'col';
@@ -2067,9 +2389,9 @@
     var card = mk('section', 'card');
     card.id = 'events-card';
     var evs = arr(run.events).slice(0, 40);
-    card.appendChild(cardHead('事件流', evs.length ? '最近 ' + evs.length + ' 条' : ''));
+    card.appendChild(cardHead(t('事件流'), evs.length ? t('最近 ') + evs.length + t(' 条') : ''));
     if (!evs.length) {
-      card.appendChild(emptyBox('暂无事件'));
+      card.appendChild(emptyBox(t('暂无事件')));
       return card;
     }
     var agents = agentIndex(run);
@@ -2101,7 +2423,7 @@
     row.appendChild(agEl);
 
     var badge = span('ev-badge', meta[0]);
-    badge.title = '事件类型：' + type;
+    badge.title = t('事件类型：') + type;
     row.appendChild(badge);
 
     var stepId = evStepId;
@@ -2111,7 +2433,7 @@
       var shown = seq ? '#' + seq : stepId;
       var stepBtn = mk('button', 'chip ev-step ev-step-btn', shown);
       stepBtn.type = 'button';
-      stepBtn.title = '跳转到步骤 ' + shown + '（内部 id: ' + stepId + '）';
+      stepBtn.title = t('跳转到步骤 ') + shown + t('（内部 id: ') + stepId + '）';
       stepBtn.addEventListener('click', function (event) {
         event.stopPropagation();
         focusStep(stepId, 'step');
@@ -2132,9 +2454,9 @@
     var card = mk('section', 'card');
     var chs = arr(run.changes);
     var revision = num(run.revision);
-    card.appendChild(cardHead('计划变更', revision != null ? '当前 v' + Math.round(revision) : ''));
+    card.appendChild(cardHead(t('计划变更'), revision != null ? t('当前 v') + Math.round(revision) : ''));
     if (!chs.length) {
-      card.appendChild(emptyBox('暂无计划变更'));
+      card.appendChild(emptyBox(t('暂无计划变更')));
       return card;
     }
     var box = mk('div', 'chg-list');
@@ -2193,21 +2515,21 @@
     try { return window.scrollY || window.pageYOffset || 0; } catch (e) { return 0; }
   }
   function updateTitle(route) {
-    var title = 'TaskPulse · 任务进度看板';
+    var title = t('TaskPulse · 任务进度看板');
     try {
       if (route.name === 'overview') {
-        title = '总览 · TaskPulse';
+        title = t('总览 · TaskPulse');
       } else if (route.name === 'detail') {
         var p = findProject(route.projectId);
         var r = p ? (route.runId ? findRun(p, route.runId) : latestRun(p)) : null;
-        if (r) title = (str(r.title) || '运行详情') + ' · TaskPulse';
-        else if (p) title = (str(p.name) || '项目') + ' · TaskPulse';
-        else title = '未找到 · TaskPulse';
+        if (r) title = (str(r.title) || t('运行详情')) + ' · TaskPulse';
+        else if (p) title = (str(p.name) || t('项目')) + ' · TaskPulse';
+        else title = t('未找到 · TaskPulse');
       } else if (route.name === 'project') {
         var pp = findProject(route.projectId);
-        title = pp ? ((str(pp.name) || '项目') + ' · 任务列表 · TaskPulse') : '未找到 · TaskPulse';
+        title = pp ? ((str(pp.name) || t('项目')) + t(' · 任务列表 · TaskPulse')) : t('未找到 · TaskPulse');
       } else {
-        title = '页面不存在 · TaskPulse';
+        title = t('页面不存在 · TaskPulse');
       }
     } catch (e) { /* ignore */ }
     try { document.title = title; } catch (e2) { /* ignore */ }
@@ -2303,8 +2625,8 @@
       var item = connEls[i];
       if (!item || !item.el || !item.el.isConnected) continue;
       item.el.className = 'conn ' + meta[1];
-      item.el.title = meta[2] || '';
-      if (item.label) item.label.textContent = meta[0];
+      item.el.title = t(meta[2] || '');
+      if (item.label) item.label.textContent = t(meta[0]);
     }
   }
   function parseJSONData(raw) {
@@ -2324,6 +2646,7 @@
     if (!isObj(snap) || !Array.isArray(snap.projects)) return false;
     state.snapshot = snap;
     state.receivedAt = Date.now();
+    applySnapshotSettings(snap);
     safeRender();
     return true;
   }
@@ -2427,11 +2750,11 @@
         if (event.key === 'Escape') close(null);
         if (event.key === 'Enter') { event.preventDefault(); submit(); }
       }
-      var cancel = mk('button', 'btn', '取消');
+      var cancel = mk('button', 'btn', t('取消'));
       cancel.type = 'button';
       cancel.addEventListener('click', function () { close(null); });
       actions.appendChild(cancel);
-      var save = mk('button', 'btn danger', '保存');
+      var save = mk('button', 'btn danger', t('保存'));
       save.type = 'button';
       save.addEventListener('click', submit);
       actions.appendChild(save);
@@ -2447,98 +2770,98 @@
     });
   }
   function renameLocalProject(session, local) {
-    var current = str(local && local.name) || str(local && local.id) || '项目';
-    showPrompt({ title: '重命名项目', label: '项目名', value: current, maxLength: 120 })
+    var current = str(local && local.name) || str(local && local.id) || t('项目');
+    showPrompt({ title: t('重命名项目'), label: t('项目名'), value: current, maxLength: 120 })
       .then(function (name) {
         if (!name || name === current) return;
         apiPost('/api/local-project/rename', {
           projectId: str(session && session.id), localProjectId: str(local && local.id), name: name
         }).then(function () {
-          toast('已重命名项目：' + name);
+          toast(t('已重命名项目：') + name);
           fetchState();
-        }).catch(function (err) { toast('重命名失败：' + err.message, 'err'); });
+        }).catch(function (err) { toast(t('重命名失败：') + err.message, 'err'); });
       });
   }
   function renameTask(project, run) {
-    var current = str(run && run.title) || str(run && run.id) || '任务';
-    showPrompt({ title: '重命名任务', label: '任务名', value: current, maxLength: 200 })
+    var current = str(run && run.title) || str(run && run.id) || t('任务');
+    showPrompt({ title: t('重命名任务'), label: t('任务名'), value: current, maxLength: 200 })
       .then(function (name) {
         if (!name || name === current) return;
         apiPost('/api/task/rename', {
           projectId: str(project && project.id), taskId: str(run && run.id), name: name
         }).then(function () {
-          toast('已重命名任务：' + name);
+          toast(t('已重命名任务：') + name);
           fetchState();
-        }).catch(function (err) { toast('重命名失败：' + err.message, 'err'); });
+        }).catch(function (err) { toast(t('重命名失败：') + err.message, 'err'); });
       });
   }
   function deleteTask(project, run) {
-    var projectName = str(project && project.name) || str(project && project.id) || '项目';
-    var taskName = str(run && run.title) || str(run && run.id) || '任务';
+    var projectName = str(project && project.name) || str(project && project.id) || t('项目');
+    var taskName = str(run && run.title) || str(run && run.id) || t('任务');
     showDialog({
-      title: '删除任务',
-      body: '「' + taskName + '」\n\n计划、事件和看板数据都会删除，不可恢复。',
+      title: t('删除任务'),
+      body: '「' + taskName + t('」\n\n计划、事件和看板数据都会删除，不可恢复。'),
       buttons: [
-        { label: '取消', value: null },
-        { label: '删除任务', value: 'delete', kind: 'danger' }
+        { label: t('取消'), value: null },
+        { label: t('删除任务'), value: 'delete', kind: 'danger' }
       ]
     }).then(function (value) {
       if (value !== 'delete') return;
       apiPost('/api/task/delete', {
         projectId: str(project.id), taskId: str(run.id), confirm: true
       }).then(function () {
-        toast('已删除任务：' + taskName);
+        toast(t('已删除任务：') + taskName);
         fetchState();
       }).catch(function (err) {
-        toast('删除失败：' + err.message, 'err');
+        toast(t('删除失败：') + err.message, 'err');
       });
     });
   }
   function deleteLocalProject(session, local) {
-    var name = str(local && local.name) || str(local && local.id) || '项目';
+    var name = str(local && local.name) || str(local && local.id) || t('项目');
     showDialog({
-      title: '删除项目',
-      body: '「' + name + '」\n\n项目目录会移到该 session 的 .trash 下，不再显示在看板；\n可以从磁盘恢复。',
+      title: t('删除项目'),
+      body: '「' + name + t('」\n\n项目目录会移到该 session 的 .trash 下，不再显示在看板；\n可以从磁盘恢复。'),
       buttons: [
-        { label: '取消', value: null },
-        { label: '删除项目', value: 'delete', kind: 'danger' }
+        { label: t('取消'), value: null },
+        { label: t('删除项目'), value: 'delete', kind: 'danger' }
       ]
     }).then(function (value) {
       if (value !== 'delete') return;
       apiPost('/api/local-project/delete', {
         projectId: str(session && session.id), localProjectId: str(local && local.id), confirm: true
       }).then(function () {
-        toast('已删除项目：' + name);
+        toast(t('已删除项目：') + name);
         if (state.route && str(state.route.localProjectId) === str(local && local.id)) {
           navigate('/p/' + encodeURIComponent(str(session.id)));
         } else {
           fetchState();
         }
       }).catch(function (err) {
-        toast('删除失败：' + err.message, 'err');
+        toast(t('删除失败：') + err.message, 'err');
       });
     });
   }
   function deleteProject(project) {
-    var name = str(project && project.name) || str(project && project.id) || '项目';
+    var name = str(project && project.name) || str(project && project.id) || t('项目');
     showDialog({
-      title: '删除会话项目',
-      body: '「' + name + '」\n\n仅移除看板：保留磁盘数据；\n删除磁盘数据：同时删除该会话的任务数据，不可恢复。',
+      title: t('删除会话项目'),
+      body: '「' + name + t('」\n\n仅移除看板：保留磁盘数据；\n删除磁盘数据：同时删除该会话的任务数据，不可恢复。'),
       buttons: [
-        { label: '取消', value: null },
-        { label: '仅移除看板', value: 'board' },
-        { label: '删除磁盘数据', value: 'purge', kind: 'danger' }
+        { label: t('取消'), value: null },
+        { label: t('仅移除看板'), value: 'board' },
+        { label: t('删除磁盘数据'), value: 'purge', kind: 'danger' }
       ]
     }).then(function (value) {
       if (!value) return;
       apiPost('/api/project/delete', {
         projectId: str(project.id), confirm: true, purge: value === 'purge'
       }).then(function () {
-        toast('已删除项目：' + name);
+        toast(t('已删除项目：') + name);
         if (state.route && str(state.route.projectId) === str(project.id)) navigate('/');
         else fetchState();
       }).catch(function (err) {
-        toast('删除失败：' + err.message, 'err');
+        toast(t('删除失败：') + err.message, 'err');
       });
     });
   }
@@ -2697,7 +3020,7 @@
     var btn = mk('button', 'btn btn-notify');
     btn.type = 'button';
     btn.addEventListener('click', function () {
-      requestNotify().catch(function () { toast('开启通知失败', 'err'); });
+      requestNotify().catch(function () { toast(t('开启通知失败'), 'err'); });
     });
     notifyBtns.push(btn);
     return btn;
@@ -2709,42 +3032,42 @@
       if (!b || !b.isConnected) continue;
       b.classList.remove('is-on', 'is-off');
       if (perm === 'granted') {
-        b.textContent = '通知已开启';
+        b.textContent = t('通知已开启');
         b.disabled = true;
         b.classList.add('is-on');
-        b.title = '桌面通知已开启';
+        b.title = t('桌面通知已开启');
       } else if (perm === 'denied') {
-        b.textContent = '通知被禁用';
+        b.textContent = t('通知被禁用');
         b.disabled = true;
         b.classList.add('is-off');
-        b.title = '已在浏览器中拒绝通知权限';
+        b.title = t('已在浏览器中拒绝通知权限');
       } else if (perm === 'unsupported') {
-        b.textContent = '通知不可用';
+        b.textContent = t('通知不可用');
         b.disabled = true;
         b.classList.add('is-off');
-        b.title = '当前浏览器不支持桌面通知';
+        b.title = t('当前浏览器不支持桌面通知');
       } else {
-        b.textContent = '开启通知';
+        b.textContent = t('开启通知');
         b.disabled = false;
-        b.title = '点击开启桌面通知（需要浏览器授权）';
+        b.title = t('点击开启桌面通知（需要浏览器授权）');
       }
     }
   }
   function requestNotify() {
     var N = notifCtor();
     if (!N) {
-      toast('当前浏览器不支持桌面通知', 'warn');
+      toast(t('当前浏览器不支持桌面通知'), 'warn');
       return Promise.resolve();
     }
     var perm = notifPermission();
-    if (perm === 'granted') { toast('通知已开启'); return Promise.resolve(); }
+    if (perm === 'granted') { toast(t('通知已开启')); return Promise.resolve(); }
     if (perm === 'denied') {
-      toast('通知权限已被拒绝，请在浏览器站点设置中手动开启', 'warn');
+      toast(t('通知权限已被拒绝，请在浏览器站点设置中手动开启'), 'warn');
       return Promise.resolve();
     }
     var request;
     try { request = N.requestPermission(); } catch (e) {
-      toast('开启通知失败', 'err');
+      toast(t('开启通知失败'), 'err');
       return Promise.resolve();
     }
     if (!request || typeof request.then !== 'function') {
@@ -2753,17 +3076,17 @@
     }
     return request.then(function (result) {
       syncNotifyButtons();
-      if (result === 'granted') toast('通知已开启');
-      else if (result === 'denied') toast('通知权限被拒绝', 'warn');
-      else toast('未授予通知权限', 'warn');
+      if (result === 'granted') toast(t('通知已开启'));
+      else if (result === 'denied') toast(t('通知权限被拒绝'), 'warn');
+      else toast(t('未授予通知权限'), 'warn');
     }).catch(function () {
-      toast('开启通知失败', 'err');
+      toast(t('开启通知失败'), 'err');
     });
   }
   function handleNotification(data) {
     if (!isObj(data)) return;
     var id = str(data.id);
-    var title = str(data.title) || '进度通知';
+    var title = str(data.title) || t('进度通知');
     var body = str(data.body);
     var level = str(data.level);
     var kindCls = level === 'error' ? 'err' : (level === 'warn' ? 'warn' : '');
@@ -2804,7 +3127,7 @@
     el.appendChild(msg);
     var close = mk('button', 'toast-x');
     close.type = 'button';
-    close.setAttribute('aria-label', '关闭');
+    close.setAttribute('aria-label', t('关闭'));
     close.textContent = '×';
     el.appendChild(close);
     box.appendChild(el);

@@ -55,6 +55,31 @@ Session（DSH 会话 / 工作区）
 
 ![TaskPulse 任务详情看板](https://raw.githubusercontent.com/QuYue/dsh-task-pulse/main/docs/screenshots/board-run.png)
 
+## 语言与时区
+
+TaskPulse 的界面支持 **简体中文 / English** 和可配置的 **IANA 时区**。这是 Hub 级全局设置，同一 Hub 下的看板、DSH 卡片和 `/tp` 设置命令共用。
+
+看板右上角的 **Settings / 设置** 可以直接切换：
+
+- 语言：`zh-CN` / `en`；
+- 时区：任意 IANA 时区，例如 `Asia/Shanghai`、`America/New_York`，或 `system` 跟随系统；
+- 默认值保持原有行为：`zh-CN` + `Asia/Shanghai`。
+
+![English interface with Asia/Tokyo timezone](https://raw.githubusercontent.com/QuYue/dsh-task-pulse/main/docs/screenshots/dsh-card-en.png)
+
+也可以通过命令修改：
+
+```text
+/tp settings
+/tp language zh-CN
+/tp language en
+/tp timezone Asia/Shanghai
+/tp timezone America/New_York
+/tp timezone system
+```
+
+设置保存在 Hub 的 `settings.json`（默认 `~/.dsh/progress/settings.json`），不是任务计划或事件数据。任务标题、备注、步骤名称和证据等历史内容不会被翻译；已有任务标题中的 `HH:MM` 不会被重写，之后新建的任务使用当前时区的时间。已有时间戳保持原值，只是按所选时区显示。
+
 ## 安装
 
 ### DSH 插件市场 / Plugin Manager（推荐）
@@ -105,6 +130,10 @@ cd dsh-task-pulse
 /tp project new "LOT v7"
 /tp project use "LOT v7"
 /tp project list
+/tp settings
+/tp language zh-CN
+/tp language en
+/tp timezone Asia/Shanghai
 /tp help
 ```
 
@@ -178,7 +207,7 @@ lib/index.js        Host 插件：skill provider + /tp 命令
 lib/client.js       Client 卡片与更多工具菜单
 assets/task-pulse/  skill 正文、board.py、board.html 模板
 docs/               设计与验证记录
-tests/              40 个 board 测试 + client smoke test
+tests/              43 个 board 测试 + client smoke test
 ```
 
 ## License

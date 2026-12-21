@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime, timezone
 import unittest
 import urllib.error
 import urllib.request
@@ -673,6 +674,46 @@ class BoardTestCase(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("--keep", result.stderr)
         self.assertEqual(self.run_ids_on_disk(), ["r1"])
+
+
+    def test_settings_defaults_and_cli_updates(self):
+        default = json.loads(self.cli("--json", "settings").stdout)
+        self.assertEqual(default, {"schemaVersion": 1, "language": "zh-CN", "timezone": "Asia/Shanghai"})
+        updated = json.loads(self.cli("--json", "settings", "--language", "en", "--timezone", "UTC").stdout)
+        self.assertEqual(updated["language"], "en")
+        self.assertEqual(updated["timezone"], "UTC")
+        self.assertEqual(json.loads((self.home / "settings.json").read_text()), updated)
+        # aliases and invalid values
+        alias = json.loads(self.cli("--json", "settings", "--language", "cn").stdout)
+        self.assertEqual(alias["language"], "zh-CN")
+        bad = self.cli("settings", "--timezone", "Mars/Olympus", check=False)
+        self.assertEqual(bad.returncode, 2)
+        self.assertIn("unknown timezone", bad.stderr)
+        self.assertEqual(json.loads((self.home / "settings.json").read_text())["timezone"], "UTC")
+
+    def test_settings_api_updates_state(self):
+        self.init()
+        self.start_server()
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/settings", timeout=3) as response:
+            self.assertEqual(json.loads(response.read())["language"], "zh-CN")
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/settings",
+            data=json.dumps({"language": "en", "timezone": "Asia/Tokyo"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"}, method="PATCH")
+        with urllib.request.urlopen(request, timeout=3) as response:
+            result = json.loads(response.read())
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["settings"]["timezone"], "Asia/Tokyo")
+        state = self.wait_state(lambda data: data.get("settings", {}).get("language") == "en")
+        self.assertEqual(state["settings"]["timezone"], "Asia/Tokyo")
+
+    def test_task_title_uses_configured_timezone(self):
+        self.cli("settings", "--timezone", "UTC", "--json")
+        before = datetime.now(timezone.utc).strftime("%H:%M")
+        self.init()
+        after = datetime.now(timezone.utc).strftime("%H:%M")
+        title = self.status()["title"]
+        self.assertIn(title.split(" · ")[0], (before, after))
 
 
 if __name__ == "__main__":

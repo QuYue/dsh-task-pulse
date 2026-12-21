@@ -1,6 +1,6 @@
 {
   "name": "@quyue1541/dsh-task-pulse",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "TaskPulse: live task progress for DSH — skill provider, /tp command, and composer card.",
   "type": "module",
   "license": "MIT",

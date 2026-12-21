@@ -33,6 +33,7 @@ from queue import Empty, Queue
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 try:  # POSIX only; the skill targets macOS/Linux
     import fcntl
@@ -174,6 +175,82 @@ def file_lock(lock_path: Path, timeout: float = 8.0):
 
 
 # --------------------------------------------------------------------- locations
+
+DEFAULT_SETTINGS = {"schemaVersion": 1, "language": "zh-CN", "timezone": "Asia/Shanghai"}
+SUPPORTED_LANGUAGES = ("zh-CN", "en")
+LANGUAGE_ALIASES = {
+    "zh": "zh-CN", "zh-cn": "zh-CN", "cn": "zh-CN",
+    "en": "en", "en-us": "en",
+}
+
+
+def settings_path(home: Path) -> Path:
+    return Path(home) / "settings.json"
+
+
+def normalize_language(value) -> str:
+    text = str(value or "").strip().lower()
+    if text in LANGUAGE_ALIASES:
+        return LANGUAGE_ALIASES[text]
+    raise ValueError(f"unsupported language: {value}")
+
+
+def normalize_timezone(value) -> str:
+    text = str(value or "").strip()
+    if text.lower() == "system":
+        return "system"
+    try:
+        ZoneInfo(text)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        raise ValueError(f"unknown timezone: {value}")
+    return text
+
+
+def load_settings(home: Path) -> dict:
+    data = read_json(settings_path(home), {})
+    result = dict(DEFAULT_SETTINGS)
+    if isinstance(data, dict):
+        if data.get("language") is not None:
+            try:
+                result["language"] = normalize_language(data.get("language"))
+            except ValueError:
+                pass
+        if data.get("timezone") is not None:
+            try:
+                result["timezone"] = normalize_timezone(data.get("timezone"))
+            except ValueError:
+                pass
+    return result
+
+
+def save_settings(home: Path, patch: dict) -> dict:
+    if not isinstance(patch, dict):
+        raise ValueError("settings payload must be an object")
+    current = load_settings(home)
+    unknown = sorted(set(patch) - {"language", "timezone", "schemaVersion"})
+    if unknown:
+        raise ValueError("unknown setting: " + ", ".join(unknown))
+    if "language" in patch:
+        current["language"] = normalize_language(patch["language"])
+    if "timezone" in patch:
+        current["timezone"] = normalize_timezone(patch["timezone"])
+    current["schemaVersion"] = 1
+    Path(home).mkdir(parents=True, exist_ok=True)
+    atomic_write_text(settings_path(home), json.dumps(current, ensure_ascii=False, indent=2) + "\n")
+    return current
+
+
+def settings_clock(home: Path, now: datetime | None = None) -> datetime:
+    current = load_settings(home)
+    zone = current.get("timezone") or "system"
+    if zone == "system":
+        return (now or now_dt()).astimezone()
+    try:
+        base = now or now_dt()
+        return base.astimezone(ZoneInfo(zone))
+    except Exception:
+        return now_dt()
+
 
 def default_home() -> Path:
     env = os.environ.get("DSH_PROGRESS_HOME")
@@ -1124,7 +1201,7 @@ def build_global_state(home: Path, now: datetime | None = None) -> dict:
             "runs": runs,
         })
     projects.sort(key=lambda p: ts_key(p.get("lastActivityAt")), reverse=True)
-    return {"generatedAt": iso(now), "version": VERSION, "projects": projects}
+    return {"generatedAt": iso(now), "version": VERSION, "settings": load_settings(home), "projects": projects}
 
 
 # ---------------------------------------------------------------------- rendering
@@ -1266,6 +1343,10 @@ class Hub:
             items.append(("projects", projects_file(self.home).stat().st_mtime_ns))
         except OSError:
             items.append(("projects", 0))
+        try:
+            items.append(("settings", settings_path(self.home).stat().st_mtime_ns))
+        except OSError:
+            items.append(("settings", 0))
         try:
             data = load_projects(self.home)
         except Exception:
@@ -1578,10 +1659,27 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Content-Length", "0")
         self.end_headers()
+
+    def do_PATCH(self):
+        self.do_POST()
+
+    def _update_settings(self):
+        try:
+            payload = json.loads(self._read_body() or b"{}")
+            settings = save_settings(self.hub.home, payload)
+            snapshot = build_global_state(self.hub.home)
+            text = self.hub._dump(snapshot)
+            self.hub.snapshot = snapshot
+            self.hub.state_text = text
+            self.hub.broadcast("state", text)
+        except Exception as exc:
+            self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+        self._send_json(200, {"ok": True, "settings": settings})
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -1589,6 +1687,9 @@ class Handler(BaseHTTPRequestHandler):
         query = parse_qs(parsed.query)
         if path == "/api/health":
             self._send_json(200, {"ok": True, "version": VERSION})
+            return
+        if path == "/api/settings":
+            self._send_json(200, load_settings(self.hub.home))
             return
         if path == "/api/state":
             text = self.hub.state_text or self.hub._dump(build_global_state(self.hub.home))
@@ -1621,6 +1722,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/api/settings":
+            self._update_settings()
+            return
         if parsed.path == "/api/presence":
             try:
                 payload = json.loads(self._read_body() or b"{}")
@@ -1776,6 +1880,26 @@ class Handler(BaseHTTPRequestHandler):
 class HubServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+
+def cmd_settings(args) -> int:
+    home = resolve_home(args)
+    patch = {}
+    if getattr(args, "language", None) is not None:
+        patch["language"] = args.language
+    if getattr(args, "timezone", None) is not None:
+        patch["timezone"] = args.timezone
+    try:
+        settings = save_settings(home, patch) if patch else load_settings(home)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    if args.json_out:
+        print(json.dumps(settings, ensure_ascii=False))
+    else:
+        print("language: " + settings["language"])
+        print("timezone: " + settings["timezone"])
+    return 0
 
 
 def cmd_serve(args) -> int:
@@ -1947,7 +2071,7 @@ def cmd_auto(args) -> int:
             json.dump(plan, handle, ensure_ascii=False)
         init_args = argparse.Namespace(**vars(args))
         init_args.plan_file = plan_path
-        init_args.name = f"{now_dt().strftime('%H:%M')} · {title}"
+        init_args.name = f"{settings_clock(resolve_home(args)).strftime('%H:%M')} · {title}"
         init_args.run = None
         init_args.session_title = None
         init_args.color = None
@@ -1993,7 +2117,7 @@ def cmd_init(args) -> int:
     plan = normalize_plan(raw, task_id)
     _validate_plan_steps(plan["steps"])
     started = now_dt()
-    task_name = args.name or f"{started.strftime('%H:%M')} · {plan['title']}"
+    task_name = args.name or f"{settings_clock(resolve_home(args), started).strftime('%H:%M')} · {plan['title']}"
     plan.update({
         "sessionId": session_id,
         "projectId": session_id,
@@ -3009,6 +3133,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--yes", dest="yes", action="store_true",
                    help="actually delete the old runs")
     p.set_defaults(func=cmd_prune)
+
+    p = sub.add_parser("settings", parents=[common], help="view or update TaskPulse language and timezone")
+    p.add_argument("--language", help="zh-CN / en")
+    p.add_argument("--timezone", help="IANA timezone such as Asia/Shanghai, or system")
+    p.set_defaults(func=cmd_settings)
 
     p = sub.add_parser("serve", parents=[common], help="start the hub server")
     p.add_argument("--port", type=int, default=DEFAULT_PORT)

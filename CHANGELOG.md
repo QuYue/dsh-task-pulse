@@ -1,5 +1,14 @@
 # Changelog
 
+## v4.2.0 — 2026-12-21
+
+- 新增全局界面设置：
+  - 语言 `zh-CN` / `en`；
+  - 时区 IANA 时区或 `system`；
+  - 看板设置弹窗、`/tp settings|language|timezone` 命令、`GET/PATCH /api/settings`；
+- 看板与 DSH 卡片跟随语言与时区实时切换；
+- Hub 设置写入 `settings.json`，旧数据无需迁移。
+
 ## v4.1.0 — 2026-12-21
 
 - 适配 DSH 0.3.0-rc.4：声明支持 0.3.x 的 `engines.dsh` 范围；
