@@ -6,7 +6,7 @@ TaskPulse 让“任务做到哪一步、谁在做、下一步是什么”始终�
 
 ![DSH 输入框上方的 TaskPulse 卡片](https://raw.githubusercontent.com/QuYue/dsh-task-pulse/main/docs/screenshots/dsh-card.png)
 
-- 适用于 DSH **0.2.2+**，已验证 **DSH 0.2.2** 与 **DSH 0.3.0-rc.4**；
+- 适用于 DSH **0.2.2+**，已验证 **DSH 0.2.2**、**DSH 0.3.0-rc.4** 与 **DSH 0.4.0-rc.1**；
 - npm：**`@quyue1541/dsh-task-pulse`**；
 - 技能：`/task-pulse`；
 - 命令：`/tp`；
@@ -113,7 +113,7 @@ cd dsh-task-pulse
 
 ### 运行要求
 
-- DSH **0.2.2+**；当前版本验证到 **DSH 0.3.0-rc.4**；
+- DSH **0.2.2+**；当前版本验证到 **DSH 0.4.0-rc.1**；
 - 看板脚本使用 Python 3 标准库（`python3`，也可以用环境变量 `PYTHON` 指定）；
 - 看板只绑定本机回环地址，不需要公网访问。
 
@@ -189,8 +189,9 @@ $BOARD close --by lead
 
 ## 兼容性与更新
 
+- **DSH 0.4.0-rc.1**：已验证插件加载、skill、卡片与看板相关接口；
 - **DSH 0.3.0-rc.4**：客户端菜单组件优先使用 `@deepseek-ai/dsh-client-ui-primitives/client`（同时兼容旧的包根入口）；
-- `engines.dsh` 当前范围：`>=0.2.2-rc.1 <0.4.0`；
+- `engines.dsh` 当前范围：`>=0.2.2-rc.1 <0.5.0`；
 - TaskPulse 只通过 DSH 的插件接口注册 skill、命令和 client 卡片，**不修改 DSH 本体代码**；
 - 升级 DSH 主要版本后，先在 **Settings → Plugins** 确认插件启用且无 `incompatible-version` 提示。
 
